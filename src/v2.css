@@ -364,8 +364,9 @@ html { scrollbar-gutter: stable; }
 .space-copy .space-lead {
   margin-inline-start: auto;
   font-family: var(--f-display);
+  font-size: clamp(1.35rem, 1.1rem + 1.1vw, 1.85rem);
   letter-spacing: -.035em;
-  line-height: 1.08;
+  line-height: 1.14;
   text-align: right;
 }
 .space-copy .facts, .k-suite .facts-row { border: 1px solid var(--line); background: var(--bg); }
