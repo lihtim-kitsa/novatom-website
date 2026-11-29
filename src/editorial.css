@@ -710,78 +710,67 @@ html.reduced body:is([data-page="nexcon"], [data-page="contact"]) #gl { visibili
 @media (max-width: 1024px) {
   .nav-links, .nav > .btn-sm { display: none; }
   .nav .menu-btn { display: block; margin-left: auto; }
-  .nav:has(.menu-btn[aria-expanded="true"]) { background: #13161d; }
-  .nav:has(.menu-btn[aria-expanded="true"]) .brand {
-    position: absolute;
-    left: 50%;
-    transform: translateX(-50%);
-  }
-  .nav:has(.menu-btn[aria-expanded="true"]) .brand-name { display: none; }
-  .nav .menu-btn[aria-expanded="true"] {
-    width: auto;
-    margin: 0;
-    padding-inline: 2rem .65rem;
+  .nav:has(.menu-btn[aria-expanded="true"]) { background: var(--sheet); }
+  .nav .menu-btn {
+    flex: none;
+    border: 1px solid var(--hairline);
     border-radius: 0;
-    background: #232a36;
-    color: var(--fg);
-    font: 500 .93rem var(--f-display);
   }
-  .nav .menu-btn[aria-expanded="true"] span { left: .65rem; right: auto; width: .9rem; }
-  .nav .menu-btn[aria-expanded="true"]::after { content: "Close"; }
+  .nav .menu-btn[aria-expanded="true"] { background: var(--plate); }
+  .nav .menu-btn[aria-expanded="true"] span { background: var(--cobalt-t); }
   .menu {
-    align-items: flex-start;
-    padding: clamp(90px, 14svh, 146px) var(--edge) max(24px, env(safe-area-inset-bottom));
+    flex-direction: column;
+    align-items: stretch;
+    gap: clamp(.75rem, 2svh, 1.5rem);
+    padding: calc(var(--nav-height, 76px) + clamp(.75rem, 4svh, 3rem))
+      var(--edge) max(1rem, env(safe-area-inset-bottom));
     overflow: auto;
     overscroll-behavior: contain;
-    background: #13161d;
+    background: var(--sheet);
   }
-  .menu .menu-index { width: 100%; gap: 0; }
-  .menu-index > :is(a, details) { border-top: 1px solid #606977; }
-  .menu .menu-index > a, .menu-index summary {
-    display: flex;
-    align-items: baseline;
-    gap: .28em;
-    min-height: 46px;
-    padding-block: clamp(.58rem, 1.35svh, 1rem);
-    font: 700 clamp(1.65rem, 6.7vw, 3.5rem)/1.05 var(--f-display);
-    letter-spacing: -.05em;
-    color: var(--fg);
+  .menu .menu-index {
+    width: min(100%, 44rem);
+    align-self: end;
+    margin-block: auto 0;
+    gap: 0;
+    border: 1px solid var(--hairline);
   }
-  .menu-index summary { list-style: none; cursor: pointer; }
-  .menu-index summary::-webkit-details-marker { display: none; }
-  .menu-index summary::after {
-    content: "+";
-    align-self: center;
-    margin-left: auto;
-    padding-inline: .2em;
-    color: var(--cobalt-t);
-    font: 400 .7em/1 var(--f-data);
-  }
-  .menu-index details[open] summary::after { content: "−"; }
-  .menu-index .menu-count {
-    align-self: flex-start;
-    padding-top: .18em;
-    color: var(--cobalt-t);
-    font: 400 .47em/1 var(--f-data);
-    letter-spacing: 0;
-  }
-  .menu-product-links {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: .3rem 1rem;
-    padding: .3rem 0 clamp(1.4rem, 5svh, 3.2rem);
-  }
-  .menu .menu-product-links a {
-    min-height: 44px;
+  .menu .menu-index > a {
     display: flex;
     align-items: center;
-    font: 500 clamp(.96rem, 3.7vw, 1.5rem)/1.25 var(--f-display);
-    color: #bdc7d7;
-    letter-spacing: -.015em;
+    justify-content: flex-end;
+    min-height: 52px;
+    padding: clamp(.65rem, 1.75svh, 1.2rem) clamp(.8rem, 3vw, 1.85rem);
+    border-inline-start: 3px solid transparent;
+    font: 650 clamp(2rem, 8vw, 4.5rem)/1 var(--f-display);
+    letter-spacing: -.065em;
+    text-align: end;
+    color: var(--fg);
   }
-  .menu .menu-index a:is(:hover, :focus-visible, [aria-current="page"]),
-  .menu-index summary:is(:hover, :focus-visible) { color: var(--cobalt-t); }
-  .menu .menu-index :is(a, summary):focus-visible { outline-offset: -2px; }
+  .menu .menu-index > a + a { border-top: 1px solid var(--hairline); }
+  .menu .menu-index > a:is(:hover, :focus-visible, [aria-current="page"]) {
+    background: var(--plate);
+    border-inline-start-color: var(--cobalt);
+    color: var(--cobalt-t);
+  }
+  .menu a:focus-visible { outline-offset: -3px; }
+  .menu-utility {
+    width: min(100%, 44rem);
+    align-self: end;
+    margin-block: 0 auto;
+    border: 1px solid var(--hairline);
+  }
+  .menu .menu-utility a {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    min-height: 44px;
+    padding-inline: clamp(.8rem, 3vw, 1.85rem);
+    color: var(--mute);
+    font: 400 .78rem/1.3 var(--f-data);
+    letter-spacing: 0;
+  }
+  .menu .menu-utility a:is(:hover, :focus-visible, [aria-current="page"]) { color: var(--cobalt-t); }
 }
 @media (prefers-reduced-motion: reduce) {
   .menu { transition: none; }
