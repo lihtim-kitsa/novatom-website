@@ -856,7 +856,11 @@ main[data-page="about"] > #company-hero {
 .about-band .trac-h { margin: 0 0 1.4rem; }
 
 @media (max-width: 820px) {
-  #company-hero .about-band, .about-band { grid-template-columns: minmax(0, 1fr); min-height: auto; }
+  main[data-page="about"] > #company-hero {
+    --about-nav-offset: var(--nav-height, max(72px, calc(56px + env(safe-area-inset-top))));
+    min-height: 0;
+  }
+  #company-hero .about-band, .about-band { grid-template-columns: minmax(0, 1fr); min-height: 0; }
   .about-band > :last-child { border-left: 0; border-top: 1px solid var(--hairline); }
   #company-hero .display { font-size: clamp(2.25rem, 8vw, 4.5rem); }
 }
