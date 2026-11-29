@@ -452,6 +452,83 @@ function initLoopSteps(env) {
   });
 }
 
+function initPressPreview({ signal, reduced }) {
+  const links = $$('.news-list a[data-press-image]');
+  if (!links.length || reduced || document.documentElement.classList.contains('safe')) return;
+
+  const canPreview = matchMedia('(any-hover: hover) and (prefers-reduced-motion: no-preference)');
+  const preview = document.createElement('div');
+  preview.className = 'press-preview';
+  preview.hidden = true;
+  preview.setAttribute('aria-hidden', 'true');
+  document.body.append(preview);
+
+  let activeImage = null;
+  let previewWidth = 0;
+  let previewHeight = 0;
+  let x = 0;
+  let y = 0;
+
+  function positionPreview() {
+    const gap = 20;
+    const margin = 8;
+    const width = document.documentElement.clientWidth;
+    const height = document.documentElement.clientHeight;
+    const left = x + gap + previewWidth <= width - margin ? x + gap : x - gap - previewWidth;
+    const top = y + gap + previewHeight <= height - margin ? y + gap : y - gap - previewHeight;
+    preview.style.transform = `translate3d(${Math.max(margin, left)}px, ${Math.max(margin, top)}px, 0)`;
+  }
+
+  function dismiss() {
+    activeImage = null;
+    preview.hidden = true;
+    preview.replaceChildren();
+  }
+
+  for (const link of links) {
+    link.addEventListener('pointerenter', async (event) => {
+      if (event.pointerType !== 'mouse' || !canPreview.matches) return;
+      x = event.clientX;
+      y = event.clientY;
+      const photo = new Image();
+      photo.alt = '';
+      photo.referrerPolicy = 'no-referrer';
+      activeImage = photo;
+      photo.src = link.dataset.pressImage;
+      try {
+        await photo.decode();
+      } catch {
+        return;
+      }
+      if (activeImage !== photo) return;
+      preview.replaceChildren(photo);
+      preview.hidden = false;
+      previewWidth = preview.offsetWidth;
+      previewHeight = preview.offsetHeight;
+      positionPreview();
+    }, { signal });
+    link.addEventListener('pointermove', (event) => {
+      if (!activeImage || event.pointerType !== 'mouse') return;
+      x = event.clientX;
+      y = event.clientY;
+      if (!preview.hidden) positionPreview();
+    }, { signal, passive: true });
+    link.addEventListener('pointerleave', dismiss, { signal });
+    link.addEventListener('pointercancel', dismiss, { signal });
+  }
+
+  window.addEventListener('blur', dismiss, { signal });
+  window.addEventListener('resize', dismiss, { signal });
+  canPreview.addEventListener('change', dismiss, { signal });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') dismiss();
+  }, { signal });
+  signal.addEventListener('abort', () => {
+    dismiss();
+    preview.remove();
+  }, { once: true });
+}
+
 /* ------------------------------------------------------------------ one call per page load */
 export function initPageContent(env) {
   initHeadings(env);
@@ -463,6 +540,7 @@ export function initPageContent(env) {
   initWhyNow(env);
   initMaterials(env);
   initExploreHover(env);
+  initPressPreview(env);
   initCore(env);
   initForm(env);
 }
