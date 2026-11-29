@@ -710,8 +710,6 @@ html.reduced body:is([data-page="nexcon"], [data-page="contact"]) #gl { visibili
 @media (max-width: 1024px) {
   .nav-links, .nav > .btn-sm { display: none; }
   .nav .menu-btn { display: block; margin-left: auto; }
-  .nav .rail:not([hidden]) { margin-inline-start: auto; }
-  .nav .rail:not([hidden]) + .menu-btn { margin-inline-start: 0; }
   .nav:has(.menu-btn[aria-expanded="true"]), .menu { background: var(--plate); }
   .nav:has(.menu-btn[aria-expanded="true"]) { border-bottom-color: transparent; }
   .nav .menu-btn { flex: none; }

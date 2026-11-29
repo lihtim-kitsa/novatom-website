@@ -196,7 +196,11 @@ function initPage() {
   marqueeTick = reduced ? () => {} : initMarquee(() => scrollVel);
   setActiveNav();
   ScrollTrigger.refresh();
-  if (field && reduced) staticRender();
+  rail.setActive(window.scrollY, director.geo);
+  if (reduced) {
+    addEventListener('scroll', () => rail.setActive(window.scrollY, director.geo), { signal: abort.signal, passive: true });
+    if (field) staticRender();
+  }
 }
 
 function staticRender() {

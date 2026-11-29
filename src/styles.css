@@ -339,25 +339,68 @@ p { max-width: 38rem; }
 .display-sm { font-size: clamp(2.4rem, 5.6vw, 6rem); max-width: 13ch; }
 
 /* ------------------------------------------------------------------ section rail */
-.rail { flex: none; }
-.rail-toggle {
-  min-height: 44px;
-  padding-inline: .65rem;
-  background: transparent;
+html:has(.rail:not([hidden])) { scroll-padding-bottom: calc(60px + env(safe-area-inset-bottom)); }
+body:has(.rail:not([hidden])) { padding-bottom: calc(60px + env(safe-area-inset-bottom)); }
+.rail {
+  position: fixed;
+  z-index: 45;
+  inset-inline: 0;
+  bottom: 0;
+  width: min(24rem, calc(100% - 2rem));
+  margin-inline: auto;
+  padding-bottom: env(safe-area-inset-bottom);
+  background: var(--bg);
   border: 1px solid var(--line);
-  color: var(--fg);
-  font: 500 .72rem/1.2 var(--f-data);
+  border-bottom: 0;
 }
+.menu.is-open ~ .rail { visibility: hidden; }
+.rail-toggle {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: .7rem;
+  width: 100%;
+  min-height: 48px;
+  padding: .65rem .85rem;
+  background: transparent;
+  border: 0;
+  color: var(--fg);
+  font: 500 .8rem/1.2 var(--f-data);
+  text-align: start;
+}
+.rail-toggle::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: var(--rail-progress, 0%);
+  height: 2px;
+  background: var(--cobalt-t);
+}
+.rail-toggle::after {
+  content: '';
+  width: .45rem;
+  height: .45rem;
+  border: solid currentColor;
+  border-width: 1px 1px 0 0;
+  transform: translateY(.12rem) rotate(-45deg);
+}
+.rail-toggle[aria-expanded="true"]::after { transform: translateY(-.12rem) rotate(135deg); }
 .rail-toggle:hover, .rail-toggle[aria-expanded="true"] { color: var(--cobalt-t); }
+.rail-toggle:focus-visible { outline-offset: -4px; }
+.rail-index { color: var(--mute); white-space: nowrap; }
 .rail-links {
   position: absolute;
-  inset: 100% var(--edge, var(--pad)) auto auto;
-  width: min(16rem, calc(100vw - 2 * var(--edge, var(--pad))));
-  max-height: calc(100dvh - var(--nav-height, 76px) - 1rem);
+  inset: auto -1px 100%;
+  max-height: min(60dvh, 24rem);
   overflow: auto;
   overscroll-behavior: contain;
   background: var(--bg);
   border: 1px solid var(--line);
+}
+@media (max-width: 600px) {
+  .rail { width: 100%; border-inline: 0; }
+  .rail-links { inset-inline: 0; }
 }
 .rail-links a {
   display: grid;

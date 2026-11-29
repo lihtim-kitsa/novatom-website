@@ -167,7 +167,12 @@ export function buildRail(onGo, signal) {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'rail-toggle';
-  button.textContent = 'Sections';
+  button.setAttribute('aria-label', 'Sections');
+  const current = document.createElement('span');
+  current.textContent = secs[0].dataset.rail;
+  const index = document.createElement('span');
+  index.className = 'rail-index';
+  button.append(current, index);
   button.setAttribute('aria-controls', 'rail-links');
   button.setAttribute('aria-expanded', 'false');
   const panel = document.createElement('div');
@@ -208,14 +213,23 @@ export function buildRail(onGo, signal) {
   rail.addEventListener('focusout', (e) => {
     if (e.relatedTarget && !rail.contains(e.relatedTarget)) setOpen(false);
   }, { signal });
-  let cur = -1;
+  let cur = -1, progress = -1;
   return {
     setActive(y, geo) {
+      const span = Math.max(1, (geo.page || innerHeight) - innerHeight);
+      const percent = Math.round(clamp(y / span, 0, 1) * 100);
+      if (percent !== progress) {
+        progress = percent;
+        button.style.setProperty('--rail-progress', `${percent}%`);
+      }
       const yc = y + innerHeight * 0.5;
       let a = 0;
       secs.forEach((s, i) => { const g = geo.sections && geo.sections[s.id]; if (g && yc >= g.top) a = i; });
       if (a === cur) return;
       cur = a;
+      current.textContent = secs[a].dataset.rail;
+      index.textContent = `${a + 1} / ${secs.length}`;
+      button.setAttribute('aria-label', `Sections: ${current.textContent}, ${a + 1} of ${secs.length}`);
       links.forEach((l, i) => { l.classList.toggle('is-on', i === a); if (i === a) l.setAttribute('aria-current', 'location'); else l.removeAttribute('aria-current'); });
     },
   };
