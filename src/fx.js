@@ -168,11 +168,10 @@ export function buildRail(onGo, signal) {
   button.type = 'button';
   button.className = 'rail-toggle';
   button.setAttribute('aria-label', 'Sections');
-  const current = document.createElement('span');
-  current.textContent = secs[0].dataset.rail;
-  const index = document.createElement('span');
-  index.className = 'rail-index';
-  button.append(current, index);
+  const scale = document.createElement('span');
+  scale.className = 'rail-scale';
+  scale.setAttribute('aria-hidden', 'true');
+  button.append(scale);
   button.setAttribute('aria-controls', 'rail-links');
   button.setAttribute('aria-expanded', 'false');
   const panel = document.createElement('div');
@@ -227,9 +226,7 @@ export function buildRail(onGo, signal) {
       secs.forEach((s, i) => { const g = geo.sections && geo.sections[s.id]; if (g && yc >= g.top) a = i; });
       if (a === cur) return;
       cur = a;
-      current.textContent = secs[a].dataset.rail;
-      index.textContent = `${a + 1} / ${secs.length}`;
-      button.setAttribute('aria-label', `Sections: ${current.textContent}, ${a + 1} of ${secs.length}`);
+      button.setAttribute('aria-label', `Sections: ${secs[a].dataset.rail}, ${a + 1} of ${secs.length}`);
       links.forEach((l, i) => { l.classList.toggle('is-on', i === a); if (i === a) l.setAttribute('aria-current', 'location'); else l.removeAttribute('aria-current'); });
     },
   };
