@@ -44,14 +44,8 @@
 }
 .hero-signature strong { font-weight: 700; }
 .hero-signature span { font-weight: 400; }
-.has-hero-particles .hero-signature { visibility: hidden; }
-.hero-entry :is(.nav, .rail, .hero-copy, .site-grid, .grain, .vignette) { transition: opacity .55s ease; }
-.hero-entry:not(.hero-entry-reveal) :is(.nav, .rail, .hero-copy, .site-grid, .grain, .vignette) {
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-}
-.hero-entry:not(.hero-entry-reveal) .hero { background-image: none; }
+.has-hero-particles .hero-signature { opacity: 0; transition: opacity .35s ease; }
+.has-hero-particles.hero-entry:not(.hero-entry-reveal) .hero-signature { opacity: 1; }
 @media (min-height: 540px) {
   .has-hero-particles body:has(.hero-track) { overflow-x: clip; }
   .has-hero-particles .hero-track { min-height: calc(100svh + min(96svh, 980px)); }

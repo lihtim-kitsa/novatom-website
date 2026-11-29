@@ -54,23 +54,22 @@ async function initField(onProgress) {
   }
   // Let the document paint before probing and compiling an optional renderer.
   await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
+  performance.mark('novatom:webgl-start');
   tierInfo = detectTier();
   window.__tier = tierInfo;
   if (!tierInfo) { canvas.style.display = 'none'; return null; }
   try {
     const wantsHeroMotion = Boolean($('.hero-signature')) && !reduced && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    onProgress?.(25);
     const [{ Field }, heroMotion] = await Promise.all([
       import('./scene/field.js'),
       wantsHeroMotion && import('./scene/wordmark.js')
         .then(({ loadHeroWordmarkFont }) => loadHeroWordmarkFont())
         .catch(() => false),
-      onProgress?.(25),
     ]);
     const count = Math.round(tierInfo.count * (heroMotion ? (tierInfo.software ? 1.2 : 1.35) : 1));
-    const [readyField] = await Promise.all([
-      new Field(canvas, { ...tierInfo, count, wordmark: heroMotion }).init(),
-      onProgress?.(60),
-    ]);
+    onProgress?.(60);
+    const readyField = await new Field(canvas, { ...tierInfo, count, wordmark: heroMotion }).init();
     field = readyField;
     if (heroMotion && root.classList.contains('startup-loading') && window.scrollY < 2) {
       director.setStartup(0);
@@ -83,6 +82,7 @@ async function initField(onProgress) {
     }
     director.update(window.scrollY, 1, clock, field, pointerN);
     field.renderOnce();
+    performance.mark('novatom:webgl-first-frame');
     root.classList.add('has-webgl-field');
     const disableHeroParticles = () => {
       finishHeroEntry();
@@ -164,7 +164,6 @@ function initPage() {
   abort = new AbortController();
   env.signal = abort.signal;
   ctx = gsap.context(() => initPageContent(env));
-  director.rebuild();
   const sceneLayout = new ResizeObserver(() => director.rebuild());
   sceneLayout.observe($('#main'));
   abort.signal.addEventListener('abort', () => sceneLayout.disconnect(), { once: true });
@@ -184,7 +183,6 @@ function initPage() {
   marqueeTick = reduced ? () => {} : initMarquee(() => scrollVel);
   setActiveNav();
   ScrollTrigger.refresh();
-  director.rebuild();
   if (field && reduced) staticRender();
 }
 
@@ -419,7 +417,7 @@ async function boot() {
   });
   addEventListener('blur', hideGridLight);
   let rz;
-  addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { director.rebuild(); field && field.resize(); ScrollTrigger.refresh(); if (reduced && field) { staticRender(); } }, 150); });
+  addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { field && field.resize(); ScrollTrigger.refresh(); if (reduced && field) { staticRender(); } }, 150); });
   ScrollTrigger.addEventListener('refresh', () => director.rebuild());
   const nav = $('#nav');
   const syncNavHeight = () => root.style.setProperty('--nav-height', `${nav.getBoundingClientRect().height}px`);
@@ -457,38 +455,22 @@ async function boot() {
 
   const startup = root.classList.contains('startup-loading');
   const count = startup ? $('#wipeCount') : null;
-  let progress = 0;
-  function advance(value) {
-    if (!count || !root.classList.contains('startup-loading')) return;
-    return new Promise(resolve => {
-      let previousTime;
-      const update = time => {
-        if (!root.classList.contains('startup-loading') || progress >= value) {
-          resolve();
-          return;
-        }
-        const elapsed = Math.min(time - (previousTime ?? time - 16), 20);
-        previousTime = time;
-        progress = Math.min(value, progress + elapsed * .16);
-        count.textContent = String(Math.floor(progress));
-        // Leave the milestone on screen for a paint before WebGL work resumes.
-        requestAnimationFrame(update);
-      };
-      requestAnimationFrame(update);
-    });
-  }
+  const advance = (value) => {
+    if (count && root.classList.contains('startup-loading')) count.textContent = String(value);
+  };
+  performance.mark('novatom:page-setup-start');
   initPage();
   root.classList.add('ready');
+  performance.mark('novatom:page-ready');
   const f = await initField(startup ? advance : undefined);
   if (root.classList.contains('startup-loading')) {
-    await advance(100);
-    if (root.classList.contains('startup-loading')) await wipe.reveal(.48);
+    advance(100);
     root.classList.remove('startup-loading');
   }
   if (f?.hasWordmark && director.startup < 1) {
     const opening = { progress: 0 };
     heroEntry = gsap.to(opening, {
-      progress: 1, delay: .42, duration: 1.55, ease: 'power2.inOut',
+      progress: 1, duration: 1.55, ease: 'power2.inOut',
       onUpdate: () => {
         if (director.startup === 1) { finishHeroEntry(); return; }
         director.setStartup(opening.progress);

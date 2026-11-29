@@ -14,7 +14,9 @@ const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 /* ------------------------------------------------------------------ headings: masked line rise, reactive letters on display type */
 export function initHeadings(env) {
   const canReact = !env.reduced && matchMedia('(any-hover: hover) and (any-pointer: fine)').matches;
-  $$('main [data-split], main h1').forEach((el) => {
+  const headings = $$('main [data-split], main h1');
+
+  function splitHeading(el, deferred = false) {
     const hero = el.classList.contains('display');
     const reveal = el.hasAttribute('data-split');
     const react = canReact && el.matches('h1, [data-react]');
@@ -24,14 +26,37 @@ export function initHeadings(env) {
       mask: 'lines', autoSplit: true, maskClass: 'split-mask', charsClass: 'char', wordsClass: 'word',
       onSplit(self) {
         if (react) env.reactive.set(el, self.chars);
-        if (env.reduced || hero || !reveal) return undefined;
+        if (env.reduced || hero || !reveal || (deferred && el.getBoundingClientRect().bottom < 0)) return undefined;
         return gsap.from(self.lines, {
           yPercent: 108, duration: 1.0, ease: 'expo.out', stagger: 0.08,
           scrollTrigger: { trigger: el, start: 'top 88%', once: true },
         });
       },
     });
-  });
+  }
+
+  if (env.reduced || document.body.dataset.page !== 'home' || !('IntersectionObserver' in window)) {
+    headings.forEach((heading) => splitHeading(heading));
+    return;
+  }
+
+  const deferred = gsap.context(() => {});
+  const observer = new IntersectionObserver((entries) => {
+    if (env.signal.aborted) return;
+    deferred.add(() => {
+      for (const { target, isIntersecting } of entries) {
+        if (!isIntersecting) continue;
+        observer.unobserve(target);
+        splitHeading(target, true);
+      }
+    });
+  }, { rootMargin: '480px 0px' });
+
+  for (const heading of headings) {
+    if (heading.closest('#top')) splitHeading(heading);
+    else observer.observe(heading);
+  }
+  env.signal.addEventListener('abort', () => observer.disconnect(), { once: true });
 }
 
 /* ------------------------------------------------------------------ per-frame DOM driven by the director (home) */

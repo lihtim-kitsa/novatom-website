@@ -69,7 +69,7 @@ await test('router: leaving home releases the WebGL document and back returns to
   await page.goForward(); await page.waitForTimeout(3000);
   const fwd = await page.evaluate(() => location.pathname);
   await ctx.close();
-  return { ok: !r.marker && !r.same && !r.field && r.path === '/technology' && /The factory/i.test(r.title) && /A lab with hands/.test(r.h1) && /The factory/i.test(r.cur) && r.wipe === 'none' && r.bodyPage === 'technology' && back.path === '/' && /Science/.test(back.h1) && fwd === '/technology' && errors.length === 0, detail: JSON.stringify({ r, back, fwd }) + errors.join('|') };
+  return { ok: !r.marker && !r.same && !r.field && r.path === '/technology' && /Self-Driving Lab Technology/i.test(r.title) && /A lab with hands/.test(r.h1) && /The factory/i.test(r.cur) && r.wipe === 'none' && r.bodyPage === 'technology' && back.path === '/' && /Science/.test(back.h1) && fwd === '/technology' && errors.length === 0, detail: JSON.stringify({ r, back, fwd }) + errors.join('|') };
 });
 
 await test('router: a wipe is actually visible mid-transition, then clears', async () => {
