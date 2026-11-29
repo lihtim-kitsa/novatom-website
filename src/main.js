@@ -1,4 +1,3 @@
-import { mountParticleSignature } from './scene/particle-signature.js';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
@@ -57,7 +56,6 @@ async function initField(onProgress) {
   await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
   tierInfo = detectTier();
   window.__tier = tierInfo;
-  if (onProgress) await onProgress(25);
   if (!tierInfo) { canvas.style.display = 'none'; return null; }
   try {
     const wantsHeroMotion = Boolean($('.hero-signature')) && !reduced && !matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -66,11 +64,13 @@ async function initField(onProgress) {
       wantsHeroMotion && import('./scene/wordmark.js')
         .then(({ loadHeroWordmarkFont }) => loadHeroWordmarkFont())
         .catch(() => false),
+      onProgress?.(25),
     ]);
-    if (onProgress) await onProgress(60);
     const count = Math.round(tierInfo.count * (heroMotion ? (tierInfo.software ? 1.2 : 1.35) : 1));
-    const readyField = await new Field(canvas, { ...tierInfo, count, wordmark: heroMotion }).init();
-    if (onProgress) await onProgress(90);
+    const [readyField] = await Promise.all([
+      new Field(canvas, { ...tierInfo, count, wordmark: heroMotion }).init(),
+      onProgress?.(60),
+    ]);
     field = readyField;
     if (heroMotion && root.classList.contains('startup-loading') && window.scrollY < 2) {
       director.setStartup(0);
@@ -230,8 +230,18 @@ async function go(href, push = true) {
     closeMenu(true);
     $('#main').replaceWith(next);
     document.title = doc.title;
-    const desc = doc.querySelector('meta[name="description"]');
-    if (desc) $('meta[name="description"]')?.setAttribute('content', desc.content);
+    for (const selector of [
+      'link[rel="canonical"]',
+      'meta[name="description"]',
+      'meta[property="og:url"]',
+      'meta[property="og:title"]',
+      'meta[property="og:description"]',
+      'meta[name="twitter:title"]',
+      'meta[name="twitter:description"]',
+    ]) {
+      const updated = doc.head.querySelector(selector);
+      if (updated) document.head.querySelector(selector)?.replaceWith(updated);
+    }
     document.body.dataset.page = next.dataset.page;
     if (push) history.pushState({}, '', u.pathname + u.hash);
     currentPath = u.pathname;
@@ -371,7 +381,9 @@ async function boot() {
     const prewarm = new IntersectionObserver(([entry]) => {
       if (!entry.isIntersecting) return;
       prewarm.disconnect();
-      mountParticleSignature(signature);
+      import('./scene/particle-signature.js')
+        .then(({ mountParticleSignature }) => mountParticleSignature(signature))
+        .catch((error) => console.warn('Unable to initialize the footer animation.', error));
     }, { rootMargin: '800px' });
     prewarm.observe(signature);
   }
@@ -379,16 +391,27 @@ async function boot() {
   wipe = createWipe(() => field);
 
   const siteGrid = $('#siteGrid');
-  const hideGridLight = () => siteGrid?.classList.remove('is-lit');
+  let gridLightFrame = 0;
+  let lightX = 0, lightY = 0;
+  const hideGridLight = () => {
+    cancelAnimationFrame(gridLightFrame);
+    gridLightFrame = 0;
+    siteGrid?.classList.remove('is-lit');
+  };
   addEventListener('pointermove', (e) => {
     pointerN.x = e.clientX / innerWidth; pointerN.y = e.clientY / innerHeight;
     if (e.pointerType === 'touch') { hideGridLight(); return; }
     if (field) field.pointer(e.clientX, e.clientY);
-    if (siteGrid) {
-      siteGrid.style.setProperty('--light-x', `${e.clientX}px`);
-      siteGrid.style.setProperty('--light-y', `${e.clientY}px`);
+    if (!siteGrid) return;
+    lightX = e.clientX;
+    lightY = e.clientY;
+    if (gridLightFrame) return;
+    gridLightFrame = requestAnimationFrame(() => {
+      gridLightFrame = 0;
+      siteGrid.style.setProperty('--light-x', `${lightX}px`);
+      siteGrid.style.setProperty('--light-y', `${lightY}px`);
       siteGrid.classList.add('is-lit');
-    }
+    });
   }, { passive: true });
   document.addEventListener('pointerleave', () => {
     hideGridLight();

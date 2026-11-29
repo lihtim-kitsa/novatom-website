@@ -8,6 +8,12 @@ const config: NextConfig = {
   poweredByHeader: false,
   async redirects() {
     return [
+      {
+        source: '/:path*',
+        has: [{ type: 'host', value: 'www.novatomlabs.com' }],
+        destination: 'https://novatomlabs.com/:path*',
+        permanent: true,
+      },
       { source: '/index.html', destination: '/', permanent: true },
       { source: '/ip', destination: '/newsroom', permanent: true },
       { source: '/ip.html', destination: '/newsroom', permanent: true },

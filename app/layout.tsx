@@ -1,10 +1,12 @@
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
+import { siteOrigin } from './page-details';
 import '../src/styles.css';
 import '../src/v2.css';
 import '../src/editorial.css';
 
 export const metadata: Metadata = {
+  metadataBase: new URL(siteOrigin),
   icons: { icon: '/favicon.svg' },
 };
 

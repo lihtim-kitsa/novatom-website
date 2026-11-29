@@ -4,7 +4,6 @@ import { SplitText } from 'gsap/SplitText';
 import { ScrambleTextPlugin } from 'gsap/ScrambleTextPlugin';
 import { MATERIALS } from './scene/lattices.js';
 import { ELEMENT_COLORS, MATERIAL_ELEMENTS } from './scene/element-colors.js';
-import { initCrystalView } from './scene/crystal-view.js';
 
 gsap.registerPlugin(ScrollTrigger, SplitText, ScrambleTextPlugin);
 
@@ -223,7 +222,8 @@ function initMaterials(env) {
   const nameEl = $('#structName'), paramEl = $('#structParams');
   const note = $('#crystalNote');
   const canvas = $('#nexconCrystal');
-  const showCrystal = canvas && initCrystalView(canvas, env.signal);
+  const { signal } = env;
+  let showCrystal;
   const legend = $('#elementLegend');
   function showElements(i) {
     legend?.replaceChildren(...MATERIAL_ELEMENTS[i].map((symbol) => {
@@ -249,6 +249,13 @@ function initMaterials(env) {
     env.morph(i);
   }
   select(0);
+  if (canvas) {
+    import('./scene/crystal-view.js').then(({ initCrystalView }) => {
+      if (signal.aborted) return;
+      showCrystal = initCrystalView(canvas, signal);
+      showCrystal?.(target);
+    }).catch((error) => console.warn('Unable to initialize the crystal preview.', error));
+  }
   btns.forEach((b, i) => {
     b.addEventListener('click', () => select(i), { signal: env.signal });
     b.addEventListener('focus', () => select(i), { signal: env.signal });
@@ -452,6 +459,17 @@ function initLoopSteps(env) {
   });
 }
 
+function initNewsroomWire({ signal }) {
+  const wire = $('.newsroom-wire');
+  if (!wire || !('IntersectionObserver' in window)) return;
+
+  const observer = new IntersectionObserver(([entry]) => {
+    wire.classList.toggle('is-offscreen', !entry.isIntersecting);
+  });
+  observer.observe(wire);
+  signal.addEventListener('abort', () => observer.disconnect(), { once: true });
+}
+
 function initPressPreview({ signal, reduced }) {
   const links = $$('.news-list a[data-press-image]');
   if (!links.length || reduced || document.documentElement.classList.contains('safe')) return;
@@ -463,7 +481,8 @@ function initPressPreview({ signal, reduced }) {
   preview.setAttribute('aria-hidden', 'true');
   document.body.append(preview);
 
-  let activeImage = null;
+  const photos = new Map();
+  let activeHover = null;
   let previewWidth = 0;
   let previewHeight = 0;
   let x = 0;
@@ -480,7 +499,7 @@ function initPressPreview({ signal, reduced }) {
   }
 
   function dismiss() {
-    activeImage = null;
+    activeHover = null;
     preview.hidden = true;
     preview.replaceChildren();
   }
@@ -490,17 +509,29 @@ function initPressPreview({ signal, reduced }) {
       if (event.pointerType !== 'mouse' || !canPreview.matches) return;
       x = event.clientX;
       y = event.clientY;
-      const photo = new Image();
-      photo.alt = '';
-      photo.referrerPolicy = 'no-referrer';
-      activeImage = photo;
-      photo.src = link.dataset.pressImage;
+      const source = link.dataset.pressImage;
+      const hover = {};
+      activeHover = hover;
+      let entry = photos.get(source);
+      if (entry) {
+        photos.delete(source);
+      } else {
+        const photo = new Image();
+        photo.alt = '';
+        photo.referrerPolicy = 'no-referrer';
+        photo.src = source;
+        entry = { photo, decoded: photo.decode() };
+      }
+      photos.set(source, entry);
+      if (photos.size > 4) photos.delete(photos.keys().next().value);
       try {
-        await photo.decode();
+        await entry.decoded;
       } catch {
+        if (photos.get(source) === entry) photos.delete(source);
         return;
       }
-      if (activeImage !== photo) return;
+      if (activeHover !== hover) return;
+      const { photo } = entry;
       preview.replaceChildren(photo);
       preview.hidden = false;
       previewWidth = preview.offsetWidth;
@@ -508,7 +539,7 @@ function initPressPreview({ signal, reduced }) {
       positionPreview();
     }, { signal });
     link.addEventListener('pointermove', (event) => {
-      if (!activeImage || event.pointerType !== 'mouse') return;
+      if (!activeHover || event.pointerType !== 'mouse') return;
       x = event.clientX;
       y = event.clientY;
       if (!preview.hidden) positionPreview();
@@ -525,6 +556,7 @@ function initPressPreview({ signal, reduced }) {
   }, { signal });
   signal.addEventListener('abort', () => {
     dismiss();
+    photos.clear();
     preview.remove();
   }, { once: true });
 }
@@ -540,6 +572,7 @@ export function initPageContent(env) {
   initWhyNow(env);
   initMaterials(env);
   initExploreHover(env);
+  initNewsroomWire(env);
   initPressPreview(env);
   initCore(env);
   initForm(env);

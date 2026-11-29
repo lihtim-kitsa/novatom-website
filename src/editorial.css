@@ -1056,7 +1056,7 @@ main[data-page="about"] > #company-hero {
 @media (hover: hover) {
   .newsroom-wire:hover .newsroom-wire-track { animation-play-state: paused; }
 }
-.newsroom-wire:focus-within .newsroom-wire-track {
+.newsroom-wire:is(:focus-within, .is-offscreen) .newsroom-wire-track {
   animation-play-state: paused;
 }
 @keyframes newsroom-wire-scroll {
