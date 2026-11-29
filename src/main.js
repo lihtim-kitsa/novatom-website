@@ -29,6 +29,7 @@ let busy = false, menuOpen = false, clock = 0, scrollVel = 0;
 let heroEntry = null;
 let currentPath = location.pathname;
 const pointerN = { x: 0.5, y: 0.5 };
+let lastFieldActivity = 0, lastFieldScroll = 0;
 const director = createDirector({});
 const reactive = createReactiveType();
 
@@ -143,7 +144,19 @@ function tick(time, deltaMs) {
     const opacity = D.op.toFixed(3);
     if (canvas.style.opacity !== opacity) canvas.style.opacity = opacity;
     field.paused = D.op < 0.03;
-    if (!field.paused) field.update(clock, elapsed);
+    if (!field.paused) {
+      let interactive = true;
+      if (tierInfo.software) {
+        const now = performance.now();
+        if (y !== lastFieldScroll) {
+          lastFieldScroll = y;
+          lastFieldActivity = now;
+        }
+        interactive = busy || director.startup < 1 || Boolean(morphTween) ||
+          now - lastFieldActivity < 500;
+      }
+      field.update(clock, elapsed, interactive);
+    }
   }
 }
 
@@ -399,7 +412,10 @@ async function boot() {
   addEventListener('pointermove', (e) => {
     pointerN.x = e.clientX / innerWidth; pointerN.y = e.clientY / innerHeight;
     if (e.pointerType === 'touch') { hideGridLight(); return; }
-    if (field) field.pointer(e.clientX, e.clientY);
+    if (field) {
+      if (tierInfo.software) lastFieldActivity = performance.now();
+      field.pointer(e.clientX, e.clientY);
+    }
     if (!siteGrid) return;
     lightX = e.clientX;
     lightY = e.clientY;
@@ -413,6 +429,7 @@ async function boot() {
   }, { passive: true });
   document.addEventListener('pointerleave', () => {
     hideGridLight();
+    if (field && tierInfo.software) lastFieldActivity = performance.now();
     field?.pointer(null);
   });
   addEventListener('blur', hideGridLight);
@@ -455,8 +472,16 @@ async function boot() {
 
   const startup = root.classList.contains('startup-loading');
   const count = startup ? $('#wipeCount') : null;
+  const counter = { value: 0 };
   const advance = (value) => {
-    if (count && root.classList.contains('startup-loading')) count.textContent = String(value);
+    if (!count || !root.classList.contains('startup-loading')) return;
+    return gsap.to(counter, {
+      value,
+      duration: (value - counter.value) / 160,
+      ease: 'none',
+      overwrite: true,
+      onUpdate: () => { count.textContent = String(Math.floor(counter.value)); },
+    });
   };
   performance.mark('novatom:page-setup-start');
   initPage();
@@ -464,13 +489,14 @@ async function boot() {
   performance.mark('novatom:page-ready');
   const f = await initField(startup ? advance : undefined);
   if (root.classList.contains('startup-loading')) {
-    advance(100);
+    await advance(100);
+    if (root.classList.contains('startup-loading')) await wipe.reveal(.48);
     root.classList.remove('startup-loading');
   }
   if (f?.hasWordmark && director.startup < 1) {
     const opening = { progress: 0 };
     heroEntry = gsap.to(opening, {
-      progress: 1, duration: 1.55, ease: 'power2.inOut',
+      progress: 1, delay: .42, duration: 1.55, ease: 'power2.inOut',
       onUpdate: () => {
         if (director.startup === 1) { finishHeroEntry(); return; }
         director.setStartup(opening.progress);

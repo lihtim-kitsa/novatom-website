@@ -32,9 +32,9 @@ function compile(gl, type, src) {
 export class Field {
   /**
    * @param {HTMLCanvasElement} canvas
-   * @param {{count:number, latCount:number, dprMax:number, fps:number}} opts
+   * @param {{count:number, latCount:number, dprMax:number, fps:number, idleFps?:number}} opts
    */
-  constructor(canvas, { count, latCount, dprMax, fps, bonds, wordmark = true }) {
+  constructor(canvas, { count, latCount, dprMax, fps, idleFps = fps, bonds, wordmark = true }) {
     this.wantBonds = !!bonds;
     this.hasWordmark = wordmark;
     this.canvas = canvas;
@@ -43,6 +43,8 @@ export class Field {
     this.dprMax = dprMax;
     this.dpr = dprMax;
     this.minDt = 1 / fps;
+    this.idleDt = 1 / idleFps;
+    this.interactive = true;
     this.budgetMs = (1000 / fps) * 1.55;   // sustained frame time above this => degrade
     this.drawCount = count;
 
@@ -230,27 +232,32 @@ export class Field {
 
   _palette() { return PALETTE.dark; }
 
-  /** @param {number} time seconds @param {number} dt seconds @param {number} opacity */
-  update(time, dt) {
+  /** @param {number} time seconds @param {number} dt seconds @param {boolean} interactive */
+  update(time, dt, interactive = true) {
     if (this.disabled || this.lost || this.paused) return;
     const m = this.mouse;
     m.x = lerp(m.x, m.tx, 1 - Math.exp(-dt * 14));
     m.y = lerp(m.y, m.ty, 1 - Math.exp(-dt * 14));
     m.k = lerp(m.k, m.active ? 1 : 0, 1 - Math.exp(-dt * 6));
 
-    // frame cap: phones draw at half rate
+    // Idle intervals must not count as missed frames in the quality governor.
+    if (interactive !== this.interactive) {
+      this.interactive = interactive;
+      this.drawElapsed = 0;
+    }
+    const interval = interactive ? this.minDt : this.idleDt;
     this.acc += dt;
     this.drawElapsed += dt;
-    if (this.acc < this.minDt - 0.003) return;
+    if (this.acc < interval - 0.003) return;
     const frameDt = this.drawElapsed;
     this.drawElapsed = 0;
     // Keep the fractional interval so 24 fps can alternate two and three
     // refreshes on a 60 Hz display instead of rounding down to 20 fps.
-    this.acc = Math.max(-.003, Math.min(this.acc - this.minDt, this.minDt * .5));
-    this._draw(time, frameDt);
+    this.acc = Math.max(-.003, Math.min(this.acc - interval, interval * .5));
+    this._draw(time, frameDt, interactive);
   }
 
-  _draw(time, dt) {
+  _draw(time, dt, measure = true) {
     const gl = this.gl, s = this.state, L = this.loc, p = this._palette();
     gl.clear(gl.COLOR_BUFFER_BIT);
     this.drawBackground?.();
@@ -289,7 +296,7 @@ export class Field {
     gl.uniform1f(L.uMode, 0);
     this._drawBonds(gl, L, s);
     gl.drawArrays(gl.POINTS, 0, this.drawCount);
-    this._adapt(dt);
+    if (measure) this._adapt(dt);
   }
 
   /**

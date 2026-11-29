@@ -13,7 +13,7 @@ const PRESETS = {
   high: { name: 'high', count: 40000, latCount: 6000, fps: 60, bonds: true },
   mid: { name: 'mid', count: 22000, latCount: 4500, fps: 60, bonds: true },
   // Software WebGL competes with the page for CPU time.
-  soft: { name: 'soft', count: 10000, latCount: 3000, fps: 24, bonds: true },
+  soft: { name: 'soft', count: 10000, latCount: 3000, fps: 24, idleFps: 12, bonds: true },
   low: { name: 'low', count: 14000, latCount: 3500, fps: 30, bonds: true },
 };
 
@@ -39,7 +39,7 @@ export function detectTier() {
     return null;
   }
 
-  if (SOFTWARE.test(renderer)) return { ...PRESETS.soft, dprMax: 1, software: true, renderer };
+  if (SOFTWARE.test(renderer)) return { ...PRESETS.soft, dprMax: 0.8, software: true, renderer };
 
   const mobile = innerWidth <= 820 || matchMedia('(pointer: coarse)').matches;
   const weak = (navigator.hardwareConcurrency || 4) <= 2 || (navigator.deviceMemory || 4) <= 2;
