@@ -13,9 +13,23 @@
         </header>
         <nav class="newsroom-wire" aria-label="On the wire">
           <span>On the wire</span>
-          <a href="#campus-feature">From hostel rooms to semiconductor discovery</a>
-          <a href="#press-coverage">AI research copilot coverage</a>
-          <a href="#social">Social coverage</a>
+          <div class="newsroom-wire-window">
+            <div class="newsroom-wire-track">
+              <ul class="newsroom-wire-headlines">
+                <li><a href="#campus-feature">From hostel rooms to semiconductor discovery</a></li>
+                <li><a href="#press-coverage">AI research copilot coverage</a></li>
+                <li><a href="#social">Social coverage</a></li>
+              </ul>
+              <ul class="newsroom-wire-headlines newsroom-wire-repeat" aria-hidden="true">
+                <li><a href="#campus-feature" tabindex="-1">From hostel rooms to semiconductor discovery</a></li>
+                <li><a href="#press-coverage" tabindex="-1">AI research copilot coverage</a></li>
+                <li><a href="#social" tabindex="-1">Social coverage</a></li>
+              </ul>
+            </div>
+          </div>
+          <label class="newsroom-wire-pause">
+            <input type="checkbox" aria-label="Pause headline ribbon"> Pause
+          </label>
         </nav>
         <section class="newsroom-section" id="campus-feature" data-rail="Lead story" aria-labelledby="h-campus-feature">
           <p class="newsroom-label">Lead story</p>
@@ -61,7 +75,7 @@
               <p>Get in touch for founder interviews, product imagery, or questions about our research and products.</p>
               <div class="newsroom-actions">
                 <a class="btn" href="/contact">Press enquiries <span aria-hidden="true">→</span></a>
-                <a class="textlink" href="/novatom-titanium.svg" download="novatom-labs-logo.svg"><span aria-hidden="true">↓</span> Download logo</a>
+                <a class="textlink" href="/novatom-labs-logo.png" download="novatom-labs-logo.png"><span aria-hidden="true">↓</span> Download logo</a>
               </div>
               <aside class="newsroom-style" aria-labelledby="h-press-style">
                 <h3 id="h-press-style" class="newsroom-source">Style note</h3>
