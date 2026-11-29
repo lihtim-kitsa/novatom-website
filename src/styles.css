@@ -398,8 +398,9 @@ p { max-width: 38rem; }
 .inverse { padding: clamp(80px, 14vh, 160px) var(--pad); }
 .inverse-inner { display: grid; grid-template-columns: repeat(12, 1fr); gap: 2rem clamp(1.5rem, 3vw, 3rem); align-items: start; }
 .inverse-copy { grid-column: 1 / span 5; display: grid; gap: 1.2rem; align-content: start; }
-.inverse-copy .h2 { font-size: clamp(1.9rem, 3.5vw, 3.4rem); max-width: 15ch; }
-.inv-read { display: flex; gap: 1.6rem; flex-wrap: wrap; font-family: var(--f-data); font-size: 0.95rem; color: var(--cobalt-t); font-variant-numeric: tabular-nums; margin-top: 0.4rem; }
+.inverse-copy .h2 { font-size: clamp(2.2rem, 4.25vw, 4.25rem); max-width: 15ch; }
+.inverse-copy > p:not(.inv-read) { font-size: clamp(1.125rem, 1.45vw, 1.375rem); }
+.inv-read { display: flex; gap: .4rem clamp(.85rem, 2vw, 1.6rem); flex-wrap: wrap; font-family: var(--f-data); font-size: clamp(1rem, 1.2vw, 1.15rem); color: var(--cobalt-t); font-variant-numeric: tabular-nums; margin-top: 0.4rem; }
 .invchart { grid-column: 6 / span 7; }
 .invchart svg { width: 100%; height: auto; display: block; overflow: visible; }
 .invchart figcaption { font-size: 0.88rem; color: var(--mute); margin-top: 0.7rem; max-width: 40rem; }

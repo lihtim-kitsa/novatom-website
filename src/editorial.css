@@ -1018,20 +1018,23 @@ main[data-page="about"] > #company-hero {
 
 .newsroom-wire {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   gap: .45rem clamp(.6rem, 2vw, 2rem);
   padding: .65rem var(--edge);
   border-block: 1px solid var(--hairline);
-  background: var(--bg);
+  background: var(--cobalt);
+  color: #000;
 }
-.newsroom-wire > span, .newsroom-source { color: var(--cobalt-t); }
-.newsroom-wire a { font-size: .9rem; text-underline-offset: .25em; }
+.newsroom-wire > span { color: #fff; font-weight: 700; }
+.newsroom-source { color: var(--cobalt-t); }
+.newsroom-wire a { font-size: .9rem; font-weight: 600; text-underline-offset: .25em; }
+.newsroom-wire a:focus-visible { outline-color: currentColor; outline-offset: 1px; }
 .newsroom-wire-window { overflow: clip; container-type: inline-size; }
 .newsroom-wire-track {
   display: flex;
   width: max-content;
-  animation: newsroom-wire-scroll 26s linear infinite;
+  animation: newsroom-wire-scroll 56s linear infinite;
 }
 .newsroom-wire-headlines {
   display: flex;
@@ -1048,36 +1051,26 @@ main[data-page="about"] > #company-hero {
   content: '';
   width: .3rem;
   height: .3rem;
-  background: var(--cobalt-t);
+  background: currentColor;
 }
 @media (hover: hover) {
   .newsroom-wire:hover .newsroom-wire-track { animation-play-state: paused; }
 }
-.newsroom-wire:is(:focus-within, :has(input:checked)) .newsroom-wire-track {
+.newsroom-wire:focus-within .newsroom-wire-track {
   animation-play-state: paused;
 }
-.newsroom-wire-pause {
-  display: inline-flex;
-  align-items: center;
-  gap: .35rem;
-  color: var(--mute);
-  font: .75rem/1.45 var(--f-data);
-}
-.newsroom-wire-pause input { accent-color: var(--cobalt); }
-
 @keyframes newsroom-wire-scroll {
   to { transform: translateX(-50%); }
 }
 
 @media (max-width: 540px) {
-  .newsroom-wire { grid-template-columns: minmax(0, 1fr) auto; }
+  .newsroom-wire { grid-template-columns: minmax(0, 1fr); }
   .newsroom-wire-window { grid-column: 1 / -1; grid-row: 2; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .newsroom-wire { grid-template-columns: auto minmax(0, 1fr); }
   .newsroom-wire-track { animation: none; width: auto; }
   .newsroom-wire-headlines { flex: 1; flex-wrap: wrap; justify-content: flex-start; white-space: normal; }
-  .newsroom-wire :is(.newsroom-wire-repeat, .newsroom-wire-pause) { display: none; }
+  .newsroom-wire .newsroom-wire-repeat { display: none; }
 }
 .newsroom-wire:has(.newsroom-wire-headlines a:focus-visible) .newsroom-wire-track {
   animation: none;
