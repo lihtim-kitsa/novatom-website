@@ -45,8 +45,8 @@
 .hero-signature strong { font-weight: 700; }
 .hero-signature span { font-weight: 400; }
 .has-hero-particles .hero-signature { visibility: hidden; }
-.hero-entry :is(.rail, .hero-copy, .site-grid, .grain, .vignette) { transition: opacity .55s ease; }
-.hero-entry:not(.hero-entry-reveal) :is(.rail, .hero-copy, .site-grid, .grain, .vignette) {
+.hero-entry :is(.hero-copy, .site-grid, .grain, .vignette) { transition: opacity .55s ease; }
+.hero-entry:not(.hero-entry-reveal) :is(.hero-copy, .site-grid, .grain, .vignette) {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
@@ -710,6 +710,8 @@ html.reduced body:is([data-page="nexcon"], [data-page="contact"]) #gl { visibili
 @media (max-width: 1024px) {
   .nav-links, .nav > .btn-sm { display: none; }
   .nav .menu-btn { display: block; margin-left: auto; }
+  .nav .rail:not([hidden]) { margin-inline-start: auto; }
+  .nav .rail:not([hidden]) + .menu-btn { margin-inline-start: 0; }
   .nav:has(.menu-btn[aria-expanded="true"]), .menu { background: var(--plate); }
   .nav:has(.menu-btn[aria-expanded="true"]) { border-bottom-color: transparent; }
   .nav .menu-btn { flex: none; }

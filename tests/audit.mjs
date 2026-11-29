@@ -94,9 +94,10 @@ for (const to of ['/technology', '/products', '/newsroom', '/contact']) {
 {
   const { ctx, page } = await fresh('/');
   const n = await page.evaluate(() => document.querySelectorAll('#rail a').length);
+  await page.click('#rail .rail-toggle');
   await page.click('#rail a:nth-child(3)'); await page.waitForTimeout(2800);
   const y = await page.evaluate(() => ({ y: Math.round(scrollY), t: Math.round(window.__geo.loop.top) }));
-  log('buttons', `section rail (${n} dots) scrolls to its section`, Math.abs(y.y - y.t) < 60, JSON.stringify(y));
+  log('buttons', `section selector (${n} links) scrolls to its section`, Math.abs(y.y - y.t) < 60, JSON.stringify(y));
   await ctx.close();
 }
 {

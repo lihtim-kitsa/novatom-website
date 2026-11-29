@@ -167,29 +167,21 @@ export function buildRail(onGo, signal) {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'rail-toggle';
-  button.setAttribute('aria-label', 'Toggle section selector');
-  button.setAttribute('aria-controls', 'rail-sectors');
+  button.textContent = 'Sections';
+  button.setAttribute('aria-controls', 'rail-links');
   button.setAttribute('aria-expanded', 'false');
-  const sectors = document.createElement('div');
-  sectors.id = 'rail-sectors';
-  sectors.className = 'rail-sectors';
-  sectors.inert = true;
-  rail.append(button, sectors);
+  const panel = document.createElement('div');
+  panel.id = 'rail-links';
+  panel.className = 'rail-links';
+  panel.hidden = true;
+  panel.setAttribute('data-lenis-prevent', '');
+  rail.append(button, panel);
 
-  const slice = 2 * Math.PI / secs.length;
-  const point = (angle, radius) => [64 + Math.sin(angle) * radius, 64 - Math.cos(angle) * radius];
-  const links = secs.map((section, i) => {
-    const angle = i * slice;
-    const start = angle - slice / 2 + .025, end = angle + slice / 2 - .025;
-    const shape = `M ${point(start, 58)} A 58 58 0 0 1 ${point(end, 58)} L ${point(end, 25)} A 25 25 0 0 0 ${point(start, 25)} Z`;
-    const [x, y] = point(angle, 42);
+  const links = secs.map((section) => {
     const link = document.createElement('a');
     link.href = `#${section.id}`;
-    link.innerHTML = `<svg viewBox="0 0 128 128" aria-hidden="true"><path d="${shape}"/><circle cx="${x}" cy="${y}" r="3"/></svg>`;
-    const label = document.createElement('span');
-    label.textContent = section.dataset.rail;
-    link.append(label);
-    sectors.append(link);
+    link.textContent = section.dataset.rail;
+    panel.append(link);
     link.addEventListener('click', e => {
       e.preventDefault();
       setOpen(false);
@@ -201,7 +193,7 @@ export function buildRail(onGo, signal) {
   function setOpen(open) {
     rail.classList.toggle('is-open', open);
     button.setAttribute('aria-expanded', String(open));
-    sectors.inert = !open;
+    panel.hidden = !open;
   }
   button.addEventListener('click', () => setOpen(!rail.classList.contains('is-open')));
   rail.addEventListener('keydown', e => {
@@ -212,6 +204,9 @@ export function buildRail(onGo, signal) {
   }, { signal });
   document.addEventListener('pointerdown', e => {
     if (!rail.contains(e.target)) setOpen(false);
+  }, { signal });
+  rail.addEventListener('focusout', (e) => {
+    if (e.relatedTarget && !rail.contains(e.relatedTarget)) setOpen(false);
   }, { signal });
   let cur = -1;
   return {
