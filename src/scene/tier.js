@@ -15,7 +15,7 @@ const PRESETS = {
   // Software WebGL competes with the page for CPU time.
   soft: { name: 'soft', count: 10000, latCount: 3000, fps: 24, idleFps: 12, bonds: true },
   low: { name: 'low', count: 14000, latCount: 3500, fps: 30, bonds: true },
-  mobile: { name: 'mobile', count: 8000, latCount: 3500, fps: 30, bonds: true, dustFraction: 0.16 },
+  mobile: { name: 'mobile', count: 11000, latCount: 3500, fps: 30, bonds: true, dustFraction: 0.20 },
 };
 
 export function detectTier() {
