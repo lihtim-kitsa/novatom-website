@@ -1,3 +1,4 @@
+import { wordmarkInk } from './wordmark-ink.js';
 /**
  * GPU point-field shaders (WebGL2 / GLSL ES 3.00).
  *
@@ -149,6 +150,8 @@ vec3 orbits() {
   float tilt = id < 0.5 ? 0.0 : (id < 1.5 ? 1.05 : -1.05);
   return rotZ(tilt) * rotX(1.1) * v;
 }
+
+${wordmarkInk}
 
 const float wordmarkOrbitEnd = 0.10;
 const float wordmarkDustEnd = 0.13;
@@ -506,14 +509,7 @@ void main() {
   col = mix(col, orbCol, orb * surv);
   if (txtW > 0.0) {
     float x = clamp(aTxt.x / 11.5 + 0.5, 0.0, 1.0);
-    float bands = max(
-      max(exp(-pow((x - 0.14) / 0.07, 2.0)), exp(-pow((x - 0.32) / 0.035, 2.0))),
-      max(exp(-pow((x - 0.51) / 0.06, 2.0)), exp(-pow((x - 0.86) / 0.055, 2.0)))
-    );
-    float grain = 0.82 + 0.18 * sin(aTxt.y * 230.0 + 0.4 * sin(aTxt.y * 581.0));
-    vec3 metal = mix(vec3(0.04, 0.31, 0.73), vec3(0.33, 0.74, 1.0), bands) * grain;
-    metal = mix(metal, vec3(0.69, 0.9, 1.0), 0.18 * step(0.88, gS.w));
-    metal *= 0.86;
+    vec3 metal = wordmarkMetal(x, aTxt.y, gS.w);
     vec3 txtCol = mix(mix(uFg, uCobalt, 0.65), metal, step(wordmarkDustEnd, gS.y));
     col = mix(col, txtCol, txtW);
   }
@@ -594,7 +590,9 @@ void main() {
 
   vec2 d = p.xy - uMouse;
   float r2 = dot(d, d);
-  float push = exp(-r2 / 3.2) * uMouseK * mix(1.0, 0.12, max(waferW, coreW));
+  // Fade out cursor repulsion as particles enter the dispersed cloud.
+  float cloudWeight = mix(float(k0 == 0), float(k1 == 0), fi);
+  float push = exp(-r2 / 3.2) * uMouseK * (1.0 - cloudWeight) * mix(1.0, 0.12, max(waferW, coreW));
   p.xy += normalize(d + 1e-4) * push * 1.1;
   p.z  += push * (gS.w - 0.5) * 1.6;
 

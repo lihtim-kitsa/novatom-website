@@ -1,30 +1,51 @@
 import gsap from 'gsap';
+import { wordmarkInk } from './wordmark-ink.js';
 
 const vertex = `
 attribute vec2 point;
 uniform float size;
 uniform float progress;
 uniform float time;
-uniform vec2 pointer;
-uniform float pointerStrength;
 uniform float aspect;
 varying vec3 ink;
+${wordmarkInk}
+vec3 emblemNode(int node) {
+  if (node == 0) return vec3(-3.08, 1.10, 0.12);
+  if (node == 1) return vec3(0.0, 2.42, -0.45);
+  if (node == 2) return vec3(-0.88, -1.98, 0.42);
+  if (node == 3) return vec3(2.42, -3.30, -0.16);
+  if (node == 4) return vec3(3.08, 0.0, 0.38);
+  return vec3(1.32, 3.30, 0.16);
+}
+vec3 emblemPoint(vec3 random) {
+  if (random.x < 0.32) {
+    int edge = int(floor(random.x / 0.064));
+    float position = random.y;
+    if (edge == 0) return mix(emblemNode(0), emblemNode(1), position);
+    if (edge == 1) return mix(emblemNode(1), emblemNode(4), position);
+    if (edge == 2) return mix(emblemNode(0), emblemNode(2), position);
+    if (edge == 3) return mix(emblemNode(2), emblemNode(4), position);
+    return mix(emblemNode(2), emblemNode(3), position);
+  }
+  float group = (random.x - 0.32) / 0.68;
+  int node = group > 0.96 ? 5 : int(floor(group / 0.192));
+  float radius = node == 5 ? 0.385 : (node == 3 ? 0.715 : 0.88);
+  float angle = random.y * 6.2831853;
+  float z = random.z * 2.0 - 1.0;
+  float radial = sqrt(max(0.0, 1.0 - z * z));
+  return emblemNode(node) + radius * vec3(cos(angle) * radial, sin(angle) * radial, z);
+}
 void main() {
   float seed = fract(sin(dot(point, vec2(63.31, 44.73))) * 4375.63);
   vec3 random = fract(sin((seed + vec3(3.4, 1.7, 5.1)) * vec3(212.7, 154.3, 98.2)) * 4396.8);
-  vec3 cloud = (random - 0.5) * vec3(1.88, 1.5, 1.2);
-  cloud.xy += 0.10 * vec2(sin(time * 0.49 + seed * 29.0), cos(time * 0.42 + seed * 37.0));
+  vec3 emblem = emblemPoint(random);
+  emblem.xy *= vec2(0.11 / aspect, 0.11) * mix(0.65, 1.0, progress);
+  emblem.z *= 0.16;
   vec3 letter = vec3((point.x - 0.5) * 1.94, (0.5 - point.y) * 0.95, 0.0);
-  float delay = 0.13 + random.z * 0.29;
-  float arrival = smoothstep(delay, min(1.0, delay + 0.56), progress);
-  vec3 p = mix(cloud, letter, arrival);
+  float arrival = smoothstep(0.05 + random.z * 0.16, 0.82 + random.z * 0.15, progress);
+  vec3 p = mix(emblem, letter, arrival);
   float perspective = 1.0 / (1.0 - p.z * 0.25);
   gl_Position = vec4(p.xy * perspective, 0.0, 1.0);
-  // Measure distance in screen space so the opening stays round on a wide title.
-  vec2 delta = (gl_Position.xy - pointer) * vec2(aspect, 1.0);
-  float force = exp(-dot(delta, delta) / 0.13) * pointerStrength * arrival;
-  vec2 push = normalize(delta + vec2(0.0001)) * force * (0.28 + seed * 0.17);
-  gl_Position.xy += push / vec2(aspect, 1.0);
   float row = point.y < 0.73 ? point.y / 0.70 : (point.y - 0.79) / 0.20;
   vec3 ice = vec3(245.0, 248.0, 255.0) / 255.0;
   vec3 steel = vec3(175.0, 198.0, 232.0) / 255.0;
@@ -32,8 +53,11 @@ void main() {
   ink = mix(ice, steel, clamp(row / 0.65, 0.0, 1.0));
   ink = mix(ink, cobalt, clamp((row - 0.65) / 0.35, 0.0, 1.0));
   if (point.y >= 0.73) ink = mix(ink, steel, 0.3);
-  ink *= 0.73 + 0.27 * seed;
-  ink = mix(mix(vec3(0.16, 0.34, 0.72), vec3(0.88, 0.94, 1.0), seed) * 0.65, ink, arrival);
+  float sweep = clamp(point.x + 0.14 * sin(time * 0.85), 0.0, 1.0);
+  vec3 metal = wordmarkMetal(sweep, (0.5 - point.y) * 2.24, seed);
+  ink = mix(ink, metal, 0.65) * (0.73 + 0.27 * seed);
+  vec3 emblemInk = random.x > 0.76 ? cobalt : ice;
+  ink = mix(emblemInk, ink, arrival);
   gl_PointSize = size * perspective * mix(0.50 + seed * 0.3, 0.85 + seed * 0.28, arrival);
 }`;
 
@@ -79,8 +103,6 @@ function compile(gl, kind, source) {
 export function mountParticleSignature(mark) {
   const image = mark.querySelector('img');
   const canvas = mark.querySelector('canvas');
-  const input = new AbortController();
-  const cursor = { x: 0, y: 0, strength: 0, target: 0 };
   const motion = { progress: 0 };
   let gl, program, buffer, observer, resize, tween;
   let render = () => {};
@@ -88,7 +110,6 @@ export function mountParticleSignature(mark) {
   let disposed = false;
   const dispose = () => {
     disposed = true;
-    input.abort();
     observer?.disconnect();
     resize?.disconnect();
     tween?.kill();
@@ -125,34 +146,14 @@ export function mountParticleSignature(mark) {
       const size = gl.getUniformLocation(program, 'size');
       const progress = gl.getUniformLocation(program, 'progress');
       const clock = gl.getUniformLocation(program, 'time');
-      const pointer = gl.getUniformLocation(program, 'pointer');
-      const pointerStrength = gl.getUniformLocation(program, 'pointerStrength');
       const aspect = gl.getUniformLocation(program, 'aspect');
-      if (matchMedia('(any-pointer: fine)').matches) {
-        const release = () => { cursor.target = 0; };
-        window.addEventListener('pointermove', (event) => {
-          if (event.pointerType === 'touch' || !visible || !mark.contains(event.target)) { release(); return; }
-          const bounds = canvas.getBoundingClientRect();
-          if (!bounds.width || !bounds.height) { release(); return; }
-          cursor.x = (event.clientX - bounds.left) / bounds.width * 2 - 1;
-          cursor.y = 1 - (event.clientY - bounds.top) / bounds.height * 2;
-          cursor.target = 1;
-          if (visible) gsap.ticker.add(render);
-        }, { passive: true, signal: input.signal });
-        mark.addEventListener('pointerleave', release, { signal: input.signal });
-        window.addEventListener('blur', release, { signal: input.signal });
-      }
       gl.enable(gl.BLEND);
       gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       render = (time = 0) => {
-        cursor.strength += (cursor.target - cursor.strength) * 0.16;
-        if (cursor.target === 0 && cursor.strength < 0.005) cursor.strength = 0;
         gl.clear(gl.COLOR_BUFFER_BIT);
         gl.uniform1f(size, Math.max(1.0, canvas.width / 510));
         gl.uniform1f(progress, motion.progress);
         gl.uniform1f(clock, time);
-        gl.uniform2f(pointer, cursor.x, cursor.y);
-        gl.uniform1f(pointerStrength, cursor.strength);
         gl.uniform1f(aspect, canvas.width / Math.max(1, canvas.height));
         gl.drawArrays(gl.POINTS, 0, points.length / 2);
       };
@@ -177,13 +178,9 @@ export function mountParticleSignature(mark) {
       const draw = render;
       render = (time) => {
         if (visible && !tween) {
-          tween = gsap.to(motion, { progress: 1, duration: 2.55, ease: 'none' });
+          tween = gsap.to(motion, { progress: 1, delay: 0.42, duration: 1.55, ease: 'power2.inOut' });
         }
         draw(time);
-        // After the particles arrive the mark is static until the pointer moves.
-        if (motion.progress === 1 && cursor.target === 0 && cursor.strength === 0) {
-          gsap.ticker.remove(render);
-        }
       };
       observer.observe(mark);
     } catch {

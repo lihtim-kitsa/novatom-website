@@ -3,8 +3,8 @@
         <header class="kronig-head">
           <div class="kronig-lead">
             <p class="kronig-label">Kronig / Device simulation</p>
-            <h1 id="h-kronig" class="h2 h1" data-split>Device simulation from plain English.</h1>
-            <p>Describe your device. Kronig asks for missing details, proposes a plan for approval, then runs and validates the simulation.</p>
+            <h1 id="h-kronig" class="h2 h1" data-split>Kronig: test the device before you build it.</h1>
+            <p>Describe the device as you would to a colleague. Kronig asks for missing details, shows its plan for approval, runs the simulation and checks the output before reporting a result. Physical measurements can then check the prediction.</p>
             <a class="textlink" href="#kronig-results">See the solver comparison</a>
             <p class="note">Desktop app for Windows, macOS and Linux. Runs on DEVSIM locally or on Synopsys Sentaurus over SSH.</p>
           </div>
@@ -22,12 +22,12 @@
 
         <div class="k-grid" id="kronig-results">
           <div class="k-agree">
-            <h2 class="h3">Two independent solvers agree.</h2>
+            <h2 class="h3">Two independent solvers.</h2>
             <dl class="k-peaks" aria-label="Peak field in a 2.5 micrometre asymmetric silicon junction">
               <div><dt>DEVSIM</dt><dd>101 <small>kV/cm</small></dd></div>
               <div><dt>Sentaurus</dt><dd>97 <small>kV/cm</small></dd></div>
             </dl>
-            <p>The same experiment is run on DEVSIM and on Synopsys Sentaurus. The two solvers share no code, so agreement between them is a genuine cross-check.</p>
+            <p>DEVSIM and Synopsys Sentaurus can run the same experiment for comparison.</p>
             <ul class="bars" id="bars" aria-label="Difference between the two solvers">
               <li style="--w:74%"><span class="bar-l">Built-in potential, PN junction</span><span class="bar-t" aria-hidden="true"><span class="bar-f"></span></span><span class="bar-v" data-to="3.7">3.7%</span></li>
               <li style="--w:72%"><span class="bar-l">Largest MOSFET output-current difference</span><span class="bar-t" aria-hidden="true"><span class="bar-f"></span></span><span class="bar-v" data-to="3.6">3.6%</span></li>
@@ -57,13 +57,8 @@
         </div>
 
         <div class="k-suite">
-          <h3 class="h3">Test record.</h3>
-          <p>An automated suite runs 34 scenarios through Kronig on both backends, from brief requests to fully specified devices. Kronig explains when a request falls outside the supported physics.</p>
-          <dl class="facts facts-row">
-            <div><dt>29 + 29</dt><dd>scenarios with every check passed, on DEVSIM and on Sentaurus</dd></div>
-            <div><dt>741</dt><dd>validation checks passed in total</dd></div>
-            <div><dt>2.95%</dt><dd>largest mesh sensitivity, against a 3% limit</dd></div>
-          </dl>
+          <h3 class="h3">Supported physics</h3>
+          <p>Kronig declines requests outside the supported physics and explains why.</p>
         </div>
 
         <section class="k-detail">
@@ -93,6 +88,6 @@
         </table>
           </div>
         </section>
-        <p class="note k-foot">Wide-bandgap device physics for GaN and SiC is the next addition, so material cards from the discovery engine can flow straight into device simulation. Sentaurus is a trademark of Synopsys, Inc.</p>
+        <p class="note k-foot">Wide-bandgap device physics is next. Sentaurus is a trademark of Synopsys, Inc.</p>
       </div>
     </section>

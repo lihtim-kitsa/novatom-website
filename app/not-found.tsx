@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import NotFoundScene from './not-found-scene';
 import './not-found.css';
 
 export const metadata: Metadata = {
@@ -10,7 +9,6 @@ export const metadata: Metadata = {
 export default function NotFound() {
   return (
     <>
-      <NotFoundScene />
       <a className="missing-brand" href="/" aria-label="NovAtom Labs home">
         <img src="/novatom-titanium.svg" alt="" width={958} height={187} />
       </a>

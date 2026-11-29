@@ -10,11 +10,12 @@ Which fragment holds which text:
 
 | Page | URL | Section partials |
 |---|---|---|
-| `app/page.tsx` | `/` | `s-hero`, `s-space`, `s-loop`, `s-questions`, `s-explore` |
-| `app/technology/page.tsx` | `/technology` | `s-core`, `s-ledger` |
+| `app/page.tsx` | `/` | `s-hero`, `s-space`, `s-loop`, `s-intelligence`, `s-questions`, `s-explore` |
+| `app/technology/page.tsx` | `/technology` | `s-core`, `s-robotic-floor`, `s-autonomy`, `s-ledger` |
 | `app/products/page.tsx` | `/products` | `s-products` (hero and catalog) |
 | `app/nexcon/page.tsx` | `/nexcon` | `s-nexcon`, `s-inverse` |
 | `app/kronig/page.tsx` | `/kronig` | `s-kronig` |
+| `app/newsroom/page.tsx` | `/newsroom` | `partials/pages/newsroom.html` |
 | `app/about/page.tsx` | `/about` | `s-company-hero`, `s-whynow`, `s-model`, `s-team` |
 | `app/contact/page.tsx` | `/contact` | `s-contact` |
 
@@ -88,5 +89,5 @@ The site is read by researchers, partners and investors. Keep copy plain and spe
 
 - State what the system does and what has been measured. Do not use superlatives, "revolutionary", "seamless", "unlock", or stacked adjectives.
 - Prefer one concrete number with its source over three vague claims.
-- Do not add a claim, a name or a partner logo that has not been confirmed by the team. The statistics carried over from the old site (6 to 10 years, $50M+, 10^8) should have sources you are happy to cite.
+- Do not add a claim, a name or a partner logo that has not been confirmed by the team.
 - Em dashes and rhetorical questions are a common tell of filler copy; use them sparingly.

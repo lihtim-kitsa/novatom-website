@@ -11,8 +11,6 @@ gsap.registerPlugin(ScrollTrigger, SplitText, ScrambleTextPlugin);
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
-const lerp = (a, b, t) => a + (b - a) * t;
-const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 
 /* ------------------------------------------------------------------ headings: masked line rise, reactive letters on display type */
 export function initHeadings(env) {
@@ -44,9 +42,8 @@ export function createPageTicker() {
   const stepsList = $('#steps');
   const stepLive = $('#stepLive');
   const space = $('#space');
-  const bnExp = $('#bnExp');
-  const NAMES = ['Define', 'Hypothesise', 'Screen', 'Make & Measure', 'Learn'];
-  let activeStep = -1, lastProgress = -1, lastExp = '', lastDa = -1, lastSb = -1;
+  const stepButtons = stepEls.map((step) => step.querySelector('.step-btn'));
+  let activeStep = -1, lastProgress = -1, lastDa = -1, lastSb = -1;
   let lastMission = -1;
 
   return (T) => {
@@ -68,18 +65,14 @@ export function createPageTicker() {
       const n = stage < 0.45 ? 0 : clamp(Math.round(stage), 1, 5);
       if (n !== activeStep) {
         activeStep = n;
-        stepEls.forEach((el, i) => { el.classList.toggle('is-active', i + 1 === n); const b = el.querySelector('.step-btn'); if (b) b.setAttribute('aria-current', i + 1 === n ? 'step' : 'false'); });
-        if (n > 0 && stepLive) stepLive.textContent = `Step ${n} of 5: ${NAMES[n - 1]}`;
+        stepEls.forEach((el, i) => { el.classList.toggle('is-active', i + 1 === n); stepButtons[i]?.setAttribute('aria-current', i + 1 === n ? 'step' : 'false'); });
+        if (n > 0 && stepLive) stepLive.textContent = `Step ${n} of 5: ${stepButtons[n - 1]?.getAttribute('aria-label')?.replace(/^Go to stage \d+: /, '') ?? ''}`;
       }
     }
     if (space) {
       const da = Math.round(T.da * 100) / 100, sb = Math.round(T.sb * 100) / 100;
       if (da !== lastDa) { space.style.setProperty('--da', da); lastDa = da; }
       if (sb !== lastSb) { space.style.setProperty('--sb', sb); lastSb = sb; }
-    }
-    if (bnExp) {
-      const ex = String(Math.round(lerp(1, 8, sstep(0.4, 0.8, T.sp))));
-      if (ex !== lastExp) { bnExp.textContent = ex; lastExp = ex; }
     }
   };
 }
@@ -142,7 +135,6 @@ function scrubLine(el, animated) {
 function initKronig(env) {
   const animated = !env.reduced;
   scrubLine($('#pipe'), animated);
-  scrubLine($('#miles'), animated);
   if (!animated || !$('#bars')) return;
   $$('#bars li').forEach((li) => {
     const fill = $('.bar-f', li), val = $('.bar-v', li), to = parseFloat(val.dataset.to), o = { v: 0 };
@@ -275,11 +267,9 @@ function initExploreHover(env) {
 /* ------------------------------------------------------------------ the core loop and its domain packs */
 const CORE_STAGES = ['Define', 'Hypothesise', 'Screen', 'Make & Measure', 'Learn'];
 const PACKS = [
-  { name: 'Semiconductors', prod: 'NexCon-03', status: 'Live', slots: ['Alloys, dopants and stacks', 'DFT and TCAD simulation', 'Deposition, XRD, Hall', 'Band ordering, convergence', 'Gas, temperature, vacuum'] },
-  { name: 'Drug discovery', prod: 'NexPharma-01', status: 'Planned', slots: ['Ligands and targets', 'Docking and ADMET models', 'Assays and plate readers', 'Selectivity and toxicity flags', 'Biosafety level, dose'] },
-  { name: 'Catalysis', prod: 'NexCat-01', status: 'Planned', slots: ['Surfaces and compositions', 'Reaction-energy models', 'Reactors and gas analysis', 'Mass balance, stability', 'Pressure, temperature'] },
-  { name: 'Quantum materials', prod: 'NexQM-01', status: 'Planned', slots: ['Lattices and couplings', 'Many-body models', 'Cryostat and transport', 'Symmetry, sum rules', 'Cryogen and field limits'] },
-  { name: 'Your field', prod: 'You define it', status: '', slots: ['What may be proposed', 'How it is predicted', 'What can run it', 'What counts as sane', 'What must never happen'] },
+  { name: 'Formulated materials', slots: ['Recipes and process conditions', 'Active learning on bench data', 'Dosing, mixing, deposition, thermal processing', 'Reference samples, repeats', 'Temperature, atmosphere, chemicals, motion'] },
+  { name: 'Electronic materials', slots: ['Compositions and layer stacks', 'Screening models and simulation', 'Deposition and characterisation (partner or in the making)', 'Convergence and consistency', 'Temperature, atmosphere, chemicals, motion'] },
+  { name: 'Your material', slots: ['What may be varied', 'How it is predicted', 'What can run it', 'What counts as sane', 'What must never happen'] },
 ];
 
 function initCore(env) {
@@ -321,14 +311,13 @@ function initCore(env) {
 
   // the first pack is already in the markup; wire the tabs
   const tabs = $$('.packtab');
-  const title = $('#packTitle'), prod = $('#packProd'), status = $('#packStatus');
+  const title = $('#packTitle');
   const slotEls = $$('#packSlots dd');
   let cur = 0, auto = null, userTouched = false;
 
   const setStatic = (i) => {
     const pk = PACKS[i];
-    title.textContent = pk.name; prod.textContent = pk.prod; status.textContent = pk.status; status.hidden = !pk.status;
-    status.className = 'pm-status' + (pk.status === 'Live' ? ' is-live' : '');
+    title.textContent = pk.name;
     slotEls.forEach((el, k) => { el.textContent = pk.slots[k]; });
     tabs.forEach((t, k) => { t.classList.toggle('is-on', k === i); t.setAttribute('aria-pressed', String(k === i)); });
   };
@@ -347,8 +336,6 @@ function initCore(env) {
     gsap.fromTo(card, { x: 34, opacity: 0.5 }, { x: 0, opacity: 1, duration: 0.7, ease: 'power3.out' });
     flash.restart();
     gsap.to(title, { duration: 0.6, scrambleText: { text: pk.name, chars: 'abcdefghijklmnopqrstuvwxyz', speed: 0.8 } });
-    gsap.to(prod, { duration: 0.6, scrambleText: { text: pk.prod, chars: 'upperCase', speed: 0.8 } });
-    status.textContent = pk.status; status.hidden = !pk.status; status.className = 'pm-status' + (pk.status === 'Live' ? ' is-live' : '');
     slotEls.forEach((el, k) => gsap.to(el, { duration: 0.7, delay: 0.06 * k, scrambleText: { text: pk.slots[k], chars: 'lowerCase', speed: 0.7 } }));
     if (byUser) { userTouched = true; if (auto) auto.kill(); }
   }
@@ -388,15 +375,6 @@ function initCore(env) {
     setPack((cur + 1) % PACKS.length, false);
     auto.restart(true);
   });
-
-  // pointer tilt
-  const viz = $('#coreviz');
-  if (matchMedia('(hover: hover) and (pointer: fine)').matches && viz) {
-    const rx = gsap.quickTo(viz, 'rotationX', { duration: 0.6, ease: 'power3' }), ry = gsap.quickTo(viz, 'rotationY', { duration: 0.6, ease: 'power3' });
-    gsap.set(viz, { transformPerspective: 1100 });
-    viz.addEventListener('pointermove', (e) => { const r = viz.getBoundingClientRect(); ry(((e.clientX - r.left) / r.width - 0.5) * 7); rx(-((e.clientY - r.top) / r.height - 0.5) * 6); }, { signal: env.signal });
-    viz.addEventListener('pointerleave', () => { rx(0); ry(0); }, { signal: env.signal });
-  }
 }
 
 /* ------------------------------------------------------------------ contact form */
@@ -447,7 +425,6 @@ function initForm(env) {
 function initQuestions(env) {
   const items = $$('#qlist li');
   if (items.length < 2 || env.reduced) return;
-  const now = $('#qNow');
   let i = 0;
   const call = gsap.delayedCall(3.4, function tick() {
     const prev = items[i];
@@ -455,7 +432,6 @@ function initQuestions(env) {
     prev.classList.remove('is-on'); prev.classList.add('is-out');
     items[i].classList.remove('is-out'); items[i].classList.add('is-on');
     setTimeout(() => prev.classList.remove('is-out'), 900);
-    if (now) now.textContent = String(i + 1);
     call.restart(true);
   });
 }

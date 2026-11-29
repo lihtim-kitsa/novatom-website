@@ -1,8 +1,8 @@
-// Click-through audit: every link and button on every page, nav hover, dropdown, scroll targets, copy checks.
+// Click-through audit: every link and button on every page, nav hover, scroll targets, copy checks.
 import { chromium } from 'playwright';
 const BASE = 'http://127.0.0.1:4173';
 const b = await chromium.launch({ headless: true, args: ['--use-angle=d3d11', '--ignore-gpu-blocklist'] });
-const ROUTES = ['/', '/technology', '/products', '/nexcon', '/kronig', '/about', '/contact'];
+const ROUTES = ['/', '/technology', '/products', '/nexcon', '/kronig', '/newsroom', '/about', '/contact'];
 const rows = []; const bad = [];
 const log = (area, what, ok, detail = '') => { rows.push({ area, what, ok, detail }); if (!ok) bad.push(`${area}: ${what} ${detail}`); };
 
@@ -31,7 +31,7 @@ for (const r of ROUTES) {
   await ctx.close();
 }
 
-// 2. nav: hover keeps every label visible (the old roll-away bug), dropdown opens and stays open, items navigate
+// 2. nav: hover keeps every label visible (the old roll-away bug), Products opens the catalog
 {
   const { ctx, page } = await fresh('/');
   for (const sel of ['.nav-links > a[href="/technology"]', '.nav-links .menu-trigger', '.nav-links > a[href="/about"]']) {
@@ -39,19 +39,12 @@ for (const r of ROUTES) {
     const r = await page.evaluate((s) => { const el = document.querySelector(s); const bb = el.getBoundingClientRect(); const cs = getComputedStyle(el); return { w: Math.round(bb.width), h: Math.round(bb.height), op: cs.opacity, vis: cs.visibility, txt: el.textContent.trim(), roll: !!el.querySelector('.roll'), overflow: cs.overflow }; }, sel);
     log('nav', `hover keeps "${r.txt}" visible`, r.w > 20 && r.h > 10 && r.op === '1' && r.vis === 'visible' && !r.roll && r.overflow !== 'hidden', JSON.stringify(r));
   }
-  await page.hover('.nav-links .menu-trigger'); await page.waitForTimeout(500);
-  const sub = await page.evaluate(() => { const s = document.querySelector('.submenu'); const cs = getComputedStyle(s); return { op: cs.opacity, vis: cs.visibility, items: [...s.querySelectorAll('a')].map((a) => a.textContent.trim()) }; });
-  log('nav', 'Products dropdown opens on hover with NexCon-03 and Kronig', sub.op === '1' && sub.vis === 'visible' && sub.items.length === 2 && /NexCon-03/.test(sub.items[0]) && /Kronig/.test(sub.items[1]), JSON.stringify(sub));
-  const box = await page.evaluate(() => { const r = document.querySelector('.submenu a').getBoundingClientRect(); return { x: r.x + 20, y: r.y + 12 }; });
-  await page.mouse.move(box.x, box.y, { steps: 8 }); await page.waitForTimeout(300);
-  log('nav', 'dropdown stays open while the pointer moves into it', await page.evaluate(() => getComputedStyle(document.querySelector('.submenu')).opacity === '1'));
-  await page.click('.submenu a[href="/nexcon"]'); await page.waitForTimeout(3000);
-  log('nav', 'dropdown -> NexCon-03 page', await page.evaluate(() => location.pathname === '/nexcon' && /NexCon-03/.test(document.querySelector('h1').textContent)));
-  const cur = await page.evaluate(() => document.querySelector('.menu-trigger').getAttribute('aria-current'));
+  log('nav', 'Product links are scoped to the catalog', await page.locator('.nav-links a[href="/nexcon"], .nav-links a[href="/kronig"], .nav-links .submenu').count() === 0);
+  await page.click('.nav-links .menu-trigger'); await page.waitForTimeout(3000);
+  log('nav', 'Products opens the catalog', await page.evaluate(() => location.pathname === '/products' && !!document.getElementById('catalog')));
+  await page.locator('.pr-name[href="/nexcon"]').click(); await page.waitForTimeout(3000);
+  const cur = await page.locator('.menu-trigger').getAttribute('aria-current');
   log('nav', 'Products is highlighted while on a product page', cur === 'page', String(cur));
-  await page.hover('.nav-links .menu-trigger'); await page.waitForTimeout(400);
-  await page.click('.submenu a[href="/kronig"]'); await page.waitForTimeout(3000);
-  log('nav', 'dropdown -> Kronig page', await page.evaluate(() => location.pathname === '/kronig' && /Kronig/.test(document.querySelector('h1').textContent)));
   await ctx.close();
 }
 
@@ -60,7 +53,7 @@ for (const [from, sel, to] of [
   ['/', '.nav-links > a[href="/technology"]', '/technology'], ['/', '.nav-links .menu-trigger', '/products'], ['/', '.nav-links > a[href="/about"]', '/about'],
   ['/', '.nav a.btn[href="/contact"]', '/contact'], ['/', '.hero-actions a.btn[href="/contact"]', '/contact'],
   ['/technology', '.brand', '/'], ['/products', 'a.pr-name[href="/nexcon"]', '/nexcon'], ['/products', 'a.pr-name[href="/kronig"]', '/kronig'],
-  ['/nexcon', '.foot nav a[href="/kronig"]', '/kronig'], ['/kronig', '.foot nav a[href="/products"]', '/products'], ['/about', '.foot nav a[href="/contact"]', '/contact'],
+  ['/nexcon', '.foot nav a[href="/newsroom"]', '/newsroom'], ['/kronig', '.foot nav a[href="/products"]', '/products'], ['/about', '.foot nav a[href="/contact"]', '/contact'],
 ]) {
   const { ctx, page } = await fresh(from);
   await page.evaluate((s) => document.querySelector(s).scrollIntoView({ block: 'center' }), sel).catch(() => {});
@@ -73,7 +66,7 @@ for (const [from, sel, to] of [
   log('click', `${from}  ${sel}  ->  ${to}`, st.p === to && st.h1 === 1 && st.field && wipe !== 'none', JSON.stringify(st) + ` wipe=${wipe}`);
   await ctx.close();
 }
-for (const to of ['/technology', '/products', '/about', '/contact']) {
+for (const to of ['/technology', '/products', '/newsroom', '/contact']) {
   const { ctx, page } = await fresh('/');
   const g = await page.evaluate(() => window.__geo);
   await page.evaluate((y) => window.scrollTo(0, y), g.explore.top + 300); await page.waitForTimeout(1500);
@@ -82,12 +75,11 @@ for (const to of ['/technology', '/products', '/about', '/contact']) {
   await ctx.close();
 }
 
-// 4. "How it works" lands where the content is visible, not on the bare crystal
+// 4. The homepage CTA opens the factory.
 {
   const { ctx, page } = await fresh('/');
   await page.click('.hero-actions a.textlink'); await page.waitForTimeout(3500);
-  const r = await page.evaluate(() => { const h = document.getElementById('h-loop').getBoundingClientRect(); return { y: Math.round(scrollY), loopTop: Math.round(window.__geo.loop.top), headingOnScreen: h.top > 0 && h.top < innerHeight && h.height > 0 }; });
-  log('scroll', '"How it works" lands on the loop with its heading on screen', Math.abs(r.y - r.loopTop) < 40 && r.headingOnScreen, JSON.stringify(r));
+  log('click', '"Step onto the floor" opens the factory', await page.evaluate(() => location.pathname === '/technology' && !!document.getElementById('robotic-floor')));
   await ctx.close();
 }
 
@@ -112,8 +104,8 @@ for (const to of ['/technology', '/products', '/about', '/contact']) {
   const page = await ctx.newPage(); await page.goto(BASE + '/', { waitUntil: 'domcontentloaded' }); await page.waitForTimeout(4200);
   await page.click('#menuBtn'); await page.waitForTimeout(700);
   const items = await page.evaluate(() => [...document.querySelectorAll('#menu a')].map((a) => a.textContent.trim()));
-  log('mobile', 'menu lists Technology, Products, NexCon-03, Kronig, Company, Request access', items.join() === 'Technology,Products,NexCon-03,Kronig,About us,Request access', items.join());
-  for (const to of ['/nexcon', '/kronig', '/products']) {
+  log('mobile', 'menu lists Home, The factory, Products, What we own, About, Work with us', items.join() === 'Home,The factory,Products,What we own,About,Work with us', items.join());
+  for (const to of ['/technology', '/newsroom', '/products']) {
     await page.evaluate((h) => document.querySelector(`#menu a[href="${h}"]`).click(), to); await page.waitForTimeout(3200);
     log('mobile', `menu -> ${to}`, await page.evaluate((t) => location.pathname === t && document.getElementById('menu').hidden, to));
     await page.click('#menuBtn'); await page.waitForTimeout(700);

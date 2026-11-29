@@ -33,18 +33,19 @@ async function open(browser, { path = '/', width = 1440, height = 900, mobile = 
 const geoOf = (page) => page.evaluate(() => JSON.parse(JSON.stringify(window.__geo)));
 
 const PAGES = {
-  '/': { h1: /Science that runs itself/i, ids: ['top', 'space', 'loop', 'explore'] },
-  '/technology': { h1: /One core loop/i, ids: ['core', 'ledger'] },
-  '/products': { h1: /Products built on one platform/i, ids: ['products', 'catalog'] },
+  '/': { h1: /The science factory/i, ids: ['top', 'space', 'loop', 'explore'] },
+  '/technology': { h1: /A lab with hands/i, ids: ['core', 'robotic-floor', 'autonomy', 'ledger'] },
+  '/products': { h1: /What runs on our floor/i, ids: ['products', 'catalog'] },
   '/nexcon': { h1: /NexCon-03/i, ids: ['nexcon', 'inverse'] },
   '/kronig': { h1: /Kronig/i, ids: ['kronig'] },
-  '/about': { h1: /limited by throughput/i, ids: ['company-hero', 'whynow', 'model', 'team'] },
+  '/about': { h1: /Ideas got cheap/i, ids: ['company-hero', 'whynow', 'model', 'team'] },
+  '/newsroom': { h1: /Newsroom/i, ids: ['newsroom'] },
   '/contact': { h1: /Request access/i, ids: ['contact'] },
 };
 
 /* ================================================================== 1. every page loads cleanly */
 for (const [path, spec] of Object.entries(PAGES)) {
-  await test(`page ${path}: loads, one h1, sections present, no console errors, WebGL active`, async () => {
+  await test(`page ${path}: loads, one h1, sections present, no console errors, WebGL limited to home, contact and NexCon`, async () => {
     const { ctx, page, errors } = await open(browserGpu, { path });
     const r = await page.evaluate((ids) => ({
       h1s: [...document.querySelectorAll('h1')].map((h) => h.textContent.trim()),
@@ -52,27 +53,27 @@ for (const [path, spec] of Object.entries(PAGES)) {
       field: !!window.__field, title: document.title, rail: document.querySelectorAll('#rail a').length,
     }), spec.ids);
     await ctx.close();
-    return { ok: r.h1s.length === 1 && spec.h1.test(r.h1s[0]) && r.missing.length === 0 && r.field && errors.length === 0, detail: `${r.title} | h1="${r.h1s[0]}" rail=${r.rail} ${errors.join('|')}` };
+    return { ok: r.h1s.length === 1 && spec.h1.test(r.h1s[0]) && r.missing.length === 0 && r.field === ['/', '/contact', '/nexcon'].includes(path) && errors.length === 0, detail: `${r.title} | h1="${r.h1s[0]}" rail=${r.rail} ${errors.join('|')}` };
   });
 }
 
 /* ================================================================== 2. router */
-await test('router: nav click swaps the page with no full reload, canvas persists, URL/title/h1 update', async () => {
+await test('router: leaving home releases the WebGL document and back returns to the hero', async () => {
   const { ctx, page, errors } = await open(browserGpu, { path: '/' });
   await page.evaluate(() => { window.__marker = 'alive'; window.__canvas = document.getElementById('gl'); });
   await page.click('.nav-links a[href="/technology"]');
   await page.waitForTimeout(3200);
-  const r = await page.evaluate(() => ({ marker: window.__marker, same: window.__canvas === document.getElementById('gl'), path: location.pathname, title: document.title, h1: document.querySelector('h1')?.textContent.trim(), cur: document.querySelector('.nav-links a[aria-current="page"]')?.textContent.trim(), wipe: getComputedStyle(document.getElementById('wipe')).display, bodyPage: document.body.dataset.page }));
+  const r = await page.evaluate(() => ({ marker: window.__marker, same: window.__canvas === document.getElementById('gl'), field: Boolean(window.__field), path: location.pathname, title: document.title, h1: document.querySelector('h1')?.textContent.trim(), cur: document.querySelector('.nav-links a[aria-current="page"]')?.textContent.trim(), wipe: getComputedStyle(document.getElementById('wipe')).display, bodyPage: document.body.dataset.page }));
   await page.goBack(); await page.waitForTimeout(3000);
   const back = await page.evaluate(() => ({ marker: window.__marker, path: location.pathname, h1: document.querySelector('h1')?.textContent.trim() }));
   await page.goForward(); await page.waitForTimeout(3000);
   const fwd = await page.evaluate(() => location.pathname);
   await ctx.close();
-  return { ok: r.marker === 'alive' && r.same && r.path === '/technology' && /Technology/.test(r.title) && /One core loop/.test(r.h1) && /Technology/.test(r.cur) && r.wipe === 'none' && r.bodyPage === 'technology' && back.marker === 'alive' && back.path === '/' && /Science/.test(back.h1) && fwd === '/technology' && errors.length === 0, detail: JSON.stringify({ r, back, fwd }) + errors.join('|') };
+  return { ok: !r.marker && !r.same && !r.field && r.path === '/technology' && /The factory/i.test(r.title) && /A lab with hands/.test(r.h1) && /The factory/i.test(r.cur) && r.wipe === 'none' && r.bodyPage === 'technology' && back.path === '/' && /Science/.test(back.h1) && fwd === '/technology' && errors.length === 0, detail: JSON.stringify({ r, back, fwd }) + errors.join('|') };
 });
 
 await test('router: a wipe is actually visible mid-transition, then clears', async () => {
-  const { ctx, page } = await open(browserGpu, { path: '/' });
+  const { ctx, page } = await open(browserGpu, { path: '/technology' });
   await page.click('.nav-links a[href="/about"]');
   await page.waitForTimeout(330);
   const mid = await page.evaluate(() => { const w = document.getElementById('wipe'); return { display: getComputedStyle(w).display, clip: w.style.clipPath, line: document.getElementById('wipeLine').style.opacity }; });
@@ -82,16 +83,16 @@ await test('router: a wipe is actually visible mid-transition, then clears', asy
   return { ok: mid.display !== 'none' && mid.clip !== 'inset(0% 0px 0% 0px)' && end === 'none', detail: JSON.stringify(mid) + ' end=' + end };
 });
 
-await test('router: every page link works from the footer and the explore list', async () => {
+await test('router: every main page link works from the footer', async () => {
   const { ctx, page } = await open(browserGpu, { path: '/' });
   const seen = [];
-  for (const p of ['/technology', '/products', '/nexcon', '/kronig', '/about', '/contact']) {
+  for (const p of ['/technology', '/products', '/newsroom', '/about', '/contact']) {
     await page.evaluate((h) => document.querySelector(`.foot nav a[href="${h}"]`).click(), p);
     await page.waitForTimeout(2600);
     seen.push(await page.evaluate(() => location.pathname));
   }
   await ctx.close();
-  return { ok: seen.join() === '/technology,/products,/nexcon,/kronig,/about,/contact', detail: seen.join(' ') };
+  return { ok: seen.join() === '/technology,/products,/newsroom,/about,/contact', detail: seen.join(' ') };
 });
 
 await test('router: busy navigation clicks are ignored safely, rapid back and forth does not break', async () => {
@@ -104,7 +105,7 @@ await test('router: busy navigation clicks are ignored safely, rapid back and fo
 });
 
 /* ================================================================== 3. scroll scenes */
-await test('home scroll story: crystal -> dive -> dissolves to cloud -> loop steps 1..5 -> explore', async () => {
+await test('home scroll story: wordmark -> dive -> search cloud -> five stages -> explore', async () => {
   const { ctx, page } = await open(browserGpu, { path: '/' });
   const geo = await geoOf(page), vh = 900;
   const sp = (f) => geo.space.top + f * (geo.space.h - vh);
@@ -114,12 +115,14 @@ await test('home scroll story: crystal -> dive -> dissolves to cloud -> loop ste
   for (const [name, y] of seq) {
     await page.evaluate((v) => window.scrollTo(0, v), y);
     await page.waitForTimeout(1500);
-    out.push([name, await page.evaluate(() => { const s = window.__field.state; return { a: s.a, b: s.b, m: +s.m.toFixed(2), sc: +s.scale.toFixed(1), step: document.querySelector('.step.is-active h3')?.innerText.replace(/\s+/g, ' ') || '', exp: document.getElementById('bnExp').textContent }; })]);
+    out.push([name, await page.evaluate(() => { const s = window.__field.state; return { a: s.a, b: s.b, m: +s.m.toFixed(2), sc: +s.scale.toFixed(1), step: document.querySelector('.step.is-active h3')?.innerText.replace(/\s+/g, ' ') || '', recipes: document.getElementById('spaceRecipes').textContent }; })]);
   }
   await ctx.close();
   const g = Object.fromEntries(out);
-  const ok = g.hero.a === 5 && g.hero.b === 5 && g.dive.sc > 3 && g.cloud.a === 0 && g.cloud.exp === '8' && /Define/.test(g.l1.step) && /Hypothesise/.test(g.l2.step) && /Screen/.test(g.l3.step) && /Make and measure/.test(g.l4.step) && /Learn/.test(g.l5.step) && g.explore.a === 5;
-  return { ok, detail: out.map(([n, s]) => `${n}:${s.a}>${s.b}@${s.m} x${s.sc}`).join(' ') };
+  // During startup the emblem and wordmark appear in the reverse order.
+  const heroHasWordmark = [g.hero.a, g.hero.b].sort().join() === '7,8';
+  const ok = heroHasWordmark && g.dive.sc > 3 && g.cloud.a === 0 && g.cloud.recipes === '78,125' && /Order/.test(g.l1.step) && /Design/.test(g.l2.step) && /Screen/.test(g.l3.step) && /Robotic make and measure/i.test(g.l4.step) && /Check and learn/i.test(g.l5.step) && g.explore.a === 9 && g.explore.b === 9;
+  return { ok, detail: out.map(([n, s]) => `${n}:${s.a}>${s.b}@${s.m} x${s.sc}${s.step ? ' ' + s.step : ''}`).join(' ') };
 });
 
 await test('materials page: four families morph the crystal, structure text and aria-pressed update', async () => {
@@ -189,7 +192,7 @@ await test('form: server failure shows a designed error and re-enables the butto
   await ctx.close();
   return { ok: /did not send/.test(r.msg) && /is-err/.test(r.cls) && !r.dis, detail: r.msg };
 });
-await test('form: honeypot submission sends nothing; form still works after navigating in via the router', async () => {
+await test('form: honeypot submission sends nothing; form still works after navigating in', async () => {
   let hits = 0;
   const { ctx, page } = await open(browserGpu, { path: '/', route: async (c) => c.route('https://formspree.io/**', async (r) => { hits++; await r.fulfill({ status: 200, body: '{}' }); }) });
   await page.click('.nav-links ~ a.btn[href="/contact"]'); await page.waitForTimeout(3200);
@@ -242,11 +245,11 @@ await test('?motion=reduce still produces the static layout (kept for testing on
   const r = await page.evaluate(() => ({
     cls: document.documentElement.className, lenis: document.documentElement.classList.contains('lenis'),
     wipe: getComputedStyle(document.getElementById('wipe')).display, steps: [...document.querySelectorAll('.step')].every((s) => getComputedStyle(s).display !== 'none'),
-    h1: getComputedStyle(document.querySelector('h1')).visibility, exp: document.getElementById('bnExp').textContent,
+    h1: getComputedStyle(document.querySelector('h1')).visibility, recipes: document.getElementById('spaceRecipes').textContent,
     spaceH: document.getElementById('space').getBoundingClientRect().height, frozen: window.__field?.frozen,
   }));
   await ctx.close();
-  return { ok: /reduced/.test(r.cls) && !r.lenis && r.wipe === 'none' && r.steps && r.h1 === 'visible' && r.exp === '8' && r.spaceH < 2500 && r.frozen && errors.length === 0, detail: JSON.stringify(r) };
+  return { ok: /reduced/.test(r.cls) && !r.lenis && r.wipe === 'none' && r.steps && r.h1 === 'visible' && r.recipes === '78,125' && r.spaceH < 2500 && r.frozen && errors.length === 0, detail: JSON.stringify(r) };
 });
 
 await test('no WebGL at all: every page is complete and error-free', async () => {
@@ -297,7 +300,7 @@ await test('data saver does not downgrade the experience: same scene, same chunk
   return { ok: chunk && r.field && r.tier === 'high', detail: JSON.stringify(r) };
 });
 
-await test('worst-case matrix: reduce-motion + software GPU + phone size still shows the animated hero, dive and wipe', async () => {
+await test('worst-case matrix: reduce-motion + software GPU + phone size still shows the animated hero and dive', async () => {
   const bad = [];
   const combos = [
     ['reduce-motion + no GPU, desktop', browserSoft, { width: 1366, height: 700, reduced: true }],
@@ -314,10 +317,9 @@ await test('worst-case matrix: reduce-motion + software GPU + phone size still s
     await page.evaluate(() => window.scrollTo(0, 0)); await page.waitForTimeout(500);
     await page.evaluate(() => document.querySelector('.foot nav a[href="/about"]').click());
     await page.waitForTimeout(350);
-    const wipe = await page.evaluate(() => getComputedStyle(document.getElementById('wipe')).display);
-    await page.waitForTimeout(2800);
+    await page.waitForURL(BASE + '/about');
     const path2 = await page.evaluate(() => location.pathname);
-    if (!(hero.field && hero.canvas !== 'none' && hero.lenis && hero.a === 5 && hero.h1 === 'visible' && dive > 2.5 && wipe !== 'none' && path2 === '/about' && errors.length === 0)) bad.push(label + ' ' + JSON.stringify({ hero, dive, wipe, path2 }) + errors.join('|'));
+    if (!(hero.field && hero.canvas !== 'none' && hero.lenis && hero.a === 5 && hero.h1 === 'visible' && dive > 2.5 && path2 === '/about' && errors.length === 0)) bad.push(label + ' ' + JSON.stringify({ hero, dive, path2 }) + errors.join('|'));
     await ctx.close();
   }
   return { ok: bad.length === 0, detail: bad.join(' || ') || 'all three combinations animate fully' };

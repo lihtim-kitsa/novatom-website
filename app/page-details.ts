@@ -1,39 +1,39 @@
 export const pageDetails = {
   "home": {
-    "title": "NovAtom Labs | Autonomous discovery for the experimental sciences",
-    "description": "NovAtom Labs builds closed-loop research systems that form hypotheses, choose experiments, run them in simulation and on instruments, and learn from every outcome. Starting with materials and semiconductors.",
-    "openGraphTitle": "NovAtom Labs | Autonomous discovery for the experimental sciences",
-    "openGraphDescription": "NovAtom Labs builds closed-loop research systems that form hypotheses, choose experiments, run them in simulation and on instruments, and learn from every outcome. Starting with materials and semiconductors."
+    "title": "NovAtom Labs | Physical AI for materials discovery",
+    "description": "NovAtom Labs is building a self-learning, hyperautomated lab where AI plans experiments, robotics carry them out and every result teaches the next.",
+    "openGraphTitle": "NovAtom Labs | Physical AI for materials discovery",
+    "openGraphDescription": "NovAtom Labs is building a self-learning, hyperautomated lab where AI plans experiments, robotics carry them out and every result teaches the next."
   },
   "technology": {
-    "title": "Technology | NovAtom Labs",
-    "description": "One core loop for any experimental science: domain packs plug in, language models plan, deterministic tools measure, and every result carries a trust tier.",
-    "openGraphTitle": "Technology | NovAtom Labs",
-    "openGraphDescription": "One core loop for any experimental science: domain packs plug in, language models plan, deterministic tools measure, and every result carries a trust tier."
+    "title": "The factory | NovAtom Labs",
+    "description": "Robotic execution, machine perception and active learning in one closed loop, built to turn materials questions into checked evidence.",
+    "openGraphTitle": "The factory | NovAtom Labs",
+    "openGraphDescription": "Robotic execution, machine perception and active learning in one closed loop, built to turn materials questions into checked evidence."
   },
   "products": {
     "title": "Products | NovAtom Labs",
-    "description": "NexCon-03 for materials discovery and Kronig for device simulation, both built on the NovAtom platform, with more domain packs in development.",
+    "description": "NexCon-03, Kronig and the physical lines NovAtom Labs is building.",
     "openGraphTitle": "Products | NovAtom Labs",
-    "openGraphDescription": "NexCon-03 for materials discovery and Kronig for device simulation, both built on the NovAtom platform, with more domain packs in development."
+    "openGraphDescription": "NexCon-03, Kronig and the physical lines NovAtom Labs is building."
   },
   "nexcon": {
     "title": "NexCon-03 | NovAtom Labs",
-    "description": "NexCon-03 autonomously proposes and evaluates compound semiconductors and works backwards from a target emission wavelength to a composition and growth recipe.",
+    "description": "NexCon-03 proposes and screens compound semiconductor and dielectric candidates to turn a target property into a shortlist.",
     "openGraphTitle": "NexCon-03 | NovAtom Labs",
-    "openGraphDescription": "NexCon-03 autonomously proposes and evaluates compound semiconductors and works backwards from a target emission wavelength to a composition and growth recipe."
+    "openGraphDescription": "NexCon-03 proposes and screens compound semiconductor and dielectric candidates to turn a target property into a shortlist."
   },
   "kronig": {
     "title": "Kronig | NovAtom Labs",
-    "description": "Kronig turns plain-English device requests into verified TCAD on DEVSIM and Synopsys Sentaurus, checked by more than twenty physics validations.",
+    "description": "Kronig simulates devices from plain-English requests and checks the results using DEVSIM or Synopsys Sentaurus.",
     "openGraphTitle": "Kronig | NovAtom Labs",
-    "openGraphDescription": "Kronig turns plain-English device requests into verified TCAD on DEVSIM and Synopsys Sentaurus, checked by more than twenty physics validations."
+    "openGraphDescription": "Kronig simulates devices from plain-English requests and checks the results using DEVSIM or Synopsys Sentaurus."
   },
   "about": {
-    "title": "About us | NovAtom Labs",
-    "description": "Why now, our model, the team and the institutions working with NovAtom Labs.",
-    "openGraphTitle": "About us | NovAtom Labs",
-    "openGraphDescription": "Why now, our model, the team and the institutions working with NovAtom Labs."
+    "title": "About | NovAtom Labs",
+    "description": "Why we are building a physical AI lab, who we are and who we work with.",
+    "openGraphTitle": "About | NovAtom Labs",
+    "openGraphDescription": "Why we are building a physical AI lab, who we are and who we work with."
   },
   "contact": {
     "title": "Request access | NovAtom Labs",
@@ -46,6 +46,12 @@ export const pageDetails = {
     "description": "How NovAtom Labs handles information submitted through the Request access form, and how to contact us about it.",
     "openGraphTitle": "Privacy policy | NovAtom Labs",
     "openGraphDescription": "How NovAtom Labs handles information submitted through the Request access form."
+  },
+  "newsroom": {
+    "title": "Newsroom | NovAtom Labs",
+    "description": "Company news, announcements and press enquiries from NovAtom Labs.",
+    "openGraphTitle": "Newsroom | NovAtom Labs",
+    "openGraphDescription": "Company news, announcements and press enquiries from NovAtom Labs."
   }
 } as const;
 

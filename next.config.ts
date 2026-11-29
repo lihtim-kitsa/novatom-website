@@ -1,7 +1,7 @@
 import type { NextConfig } from 'next';
 import { fileURLToPath } from 'node:url';
 
-const sections = ['technology', 'products', 'nexcon', 'kronig', 'about', 'contact', 'privacy'];
+const sections = ['technology', 'products', 'nexcon', 'kronig', 'about', 'newsroom', 'contact', 'privacy'];
 
 const config: NextConfig = {
   turbopack: { root: fileURLToPath(new URL('.', import.meta.url)) },
@@ -9,6 +9,8 @@ const config: NextConfig = {
   async redirects() {
     return [
       { source: '/index.html', destination: '/', permanent: true },
+      { source: '/ip', destination: '/newsroom', permanent: true },
+      { source: '/ip.html', destination: '/newsroom', permanent: true },
       ...sections.map(section => ({
         source: `/${section}.html`,
         destination: `/${section}`,

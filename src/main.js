@@ -49,6 +49,10 @@ function finishHeroEntry() {
 
 /* ------------------------------------------------------------------ WebGL, fetched after first paint */
 async function initField(onProgress) {
+  if (!fieldSceneForPath(location.pathname)) {
+    canvas.hidden = true;
+    return null;
+  }
   // Let the document paint before probing and compiling an optional renderer.
   await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
   tierInfo = detectTier();
@@ -193,7 +197,13 @@ function staticRender() {
 }
 
 /* ------------------------------------------------------------------ router: scanline wipe between real pages */
-const PAGES = new Set(['/', '/index.html', '/technology', '/technology.html', '/products', '/products.html', '/nexcon', '/nexcon.html', '/kronig', '/kronig.html', '/about', '/about.html', '/contact', '/contact.html', '/privacy', '/privacy.html']);
+const PAGES = new Set(['/', '/index.html', '/technology', '/technology.html', '/products', '/products.html', '/newsroom', '/newsroom.html', '/nexcon', '/nexcon.html', '/kronig', '/kronig.html', '/about', '/about.html', '/contact', '/contact.html', '/privacy', '/privacy.html']);
+function fieldSceneForPath(path) {
+  if (path === '/' || path === '/index.html') return 'home';
+  if (path === '/contact' || path === '/contact.html') return 'contact';
+  if (path === '/nexcon' || path === '/nexcon.html') return 'nexcon';
+  return null;
+}
 const cache = new Map();
 const load = (path) => {
   if (!cache.has(path)) cache.set(path, fetch(path).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.text(); }));
@@ -204,6 +214,11 @@ async function go(href, push = true) {
   if (busy) return;
   const u = new URL(href, location.href);
   if (u.pathname === currentPath && !u.hash) { lenis && lenis.scrollTo(0, { duration: 1.2 }); return; }
+  if (fieldSceneForPath(u.pathname) !== fieldSceneForPath(currentPath)) {
+    // Release or initialize the page renderer with the document lifecycle.
+    if (push) location.assign(u.href); else location.reload();
+    return;
+  }
   busy = true;
   finishHeroEntry();
   try {
@@ -383,6 +398,10 @@ async function boot() {
   let rz;
   addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { director.rebuild(); field && field.resize(); ScrollTrigger.refresh(); if (reduced && field) { staticRender(); } }, 150); });
   ScrollTrigger.addEventListener('refresh', () => director.rebuild());
+  const nav = $('#nav');
+  const syncNavHeight = () => root.style.setProperty('--nav-height', `${nav.getBoundingClientRect().height}px`);
+  syncNavHeight();
+  new ResizeObserver(syncNavHeight).observe(nav);
   initMenu();
 
   if (reduced) {
