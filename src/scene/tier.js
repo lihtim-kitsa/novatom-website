@@ -15,10 +15,11 @@ const PRESETS = {
   // Software WebGL competes with the page for CPU time.
   soft: { name: 'soft', count: 10000, latCount: 3000, fps: 24, idleFps: 12, bonds: true },
   low: { name: 'low', count: 14000, latCount: 3500, fps: 30, bonds: true },
+  mobile: { name: 'mobile', count: 11000, latCount: 3500, fps: 30, bonds: true, dustFraction: 0.20 },
 };
 
 export function detectTier() {
-  // ?tier=off|low|mid|high forces a budget, used by the performance tests
+  // ?tier=off|low|mid|high|mobile forces a budget, used by the performance tests
   const forced = new URLSearchParams(location.search).get('tier');
   if (forced === 'off') return null;
   const dpr = window.devicePixelRatio || 1;
@@ -43,6 +44,6 @@ export function detectTier() {
 
   const mobile = innerWidth <= 820 || matchMedia('(pointer: coarse)').matches;
   const weak = (navigator.hardwareConcurrency || 4) <= 2 || (navigator.deviceMemory || 4) <= 2;
-  if (mobile || weak) return { ...PRESETS.low, dprMax: Math.min(dpr, 1.25), renderer };
+  if (mobile || weak) return { ...PRESETS[mobile ? 'mobile' : 'low'], dprMax: Math.min(dpr, 1.25), renderer };
   return { ...PRESETS.high, dprMax: Math.min(dpr, 1.5), renderer };
 }

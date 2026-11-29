@@ -32,14 +32,15 @@ function compile(gl, type, src) {
 export class Field {
   /**
    * @param {HTMLCanvasElement} canvas
-   * @param {{count:number, latCount:number, dprMax:number, fps:number, idleFps?:number}} opts
+   * @param {{count:number, latCount:number, dprMax:number, fps:number, idleFps?:number, dustFraction?:number}} opts
    */
-  constructor(canvas, { count, latCount, dprMax, fps, idleFps = fps, bonds, wordmark = true }) {
+  constructor(canvas, { count, latCount, dprMax, fps, idleFps = fps, bonds, dustFraction = 0.25, wordmark = true }) {
     this.wantBonds = !!bonds;
     this.hasWordmark = wordmark;
     this.canvas = canvas;
     this.count = count;
     this.latCount = latCount;
+    this.dustFraction = dustFraction;
     this.dprMax = dprMax;
     this.dpr = dprMax;
     this.minDt = 1 / fps;
@@ -128,7 +129,7 @@ export class Field {
     const spec = new Float32Array(N * 3);
 
     for (let i = 0; i < N; i++) {
-      const dust = Math.random() < 0.25;
+      const dust = Math.random() < this.dustFraction;
       const sx = dust ? 9 : 4.4, sy = dust ? 5.5 : 2.7, sz = dust ? 5 : 2.9;
       pos[i * 3] = Math.max(-13, Math.min(13, gauss() * sx));
       pos[i * 3 + 1] = Math.max(-7.5, Math.min(7.5, gauss() * sy));
