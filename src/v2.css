@@ -365,6 +365,7 @@ html { scrollbar-gutter: stable; }
   margin-inline-start: auto;
   font-family: var(--f-display);
   font-size: clamp(1.35rem, 1.1rem + 1.1vw, 1.85rem);
+  font-weight: 700;
   letter-spacing: -.035em;
   line-height: 1.14;
   text-align: right;
