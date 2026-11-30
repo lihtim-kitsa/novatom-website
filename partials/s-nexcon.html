@@ -2,7 +2,7 @@
       <div class="nexcon-inner">
         <div class="nexcon-copy">
           <h1 id="h-nexcon" class="h2 h1" data-split>NexCon-03: the design room.</h1>
-          <p>NexCon-03 turns a target property into a shortlist. It proposes compound semiconductor and dielectric candidates, then screens them with machine-learned models before costly experiments begin.</p>
+          <p class="nexcon-subtitle">NexCon-03 turns a target property into a shortlist. It proposes compound semiconductor and dielectric candidates, then screens them with machine-learned models before costly experiments begin.</p>
 
           <div class="mats" role="group" aria-label="Material families">
             <button class="mat is-on" data-mat="0" aria-pressed="true"><span class="mat-name">GaN</span><span class="mat-use">Power and RF electronics</span></button>
@@ -18,6 +18,8 @@
           <ul class="element-legend" id="elementLegend" aria-label="Element colors"></ul>
           <p class="note" id="crystalNote">Schematic of four sites from the crystal lattice. Particle strands trace nearest-neighbour connections.</p>
         </div>
-        <canvas class="crystal-scene" id="nexconCrystal" data-crystal-scene width="600" height="600" role="img" aria-label="Four neighbouring atoms in wurtzite GaN" aria-describedby="crystalNote" hidden></canvas>
+        <div class="crystal-frame" data-crystal-scene>
+          <canvas class="crystal-scene" id="nexconCrystal" width="600" height="600" role="img" aria-label="Four neighbouring atoms in wurtzite GaN" aria-describedby="crystalNote" hidden></canvas>
+        </div>
       </div>
     </section>

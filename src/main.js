@@ -179,6 +179,8 @@ function initPage() {
   ctx = gsap.context(() => initPageContent(env));
   const sceneLayout = new ResizeObserver(() => director.rebuild());
   sceneLayout.observe($('#main'));
+  const crystalFrame = $('[data-crystal-scene]');
+  if (crystalFrame) sceneLayout.observe(crystalFrame);
   abort.signal.addEventListener('abort', () => sceneLayout.disconnect(), { once: true });
   window.__geo = director.geo;
   pageTick = createPageTicker();
@@ -391,17 +393,6 @@ function initDebug() {
 
 /* ------------------------------------------------------------------ boot */
 async function boot() {
-  const signature = document.querySelector('.foot-signature');
-  if (signature && !reduced && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    const prewarm = new IntersectionObserver(([entry]) => {
-      if (!entry.isIntersecting) return;
-      prewarm.disconnect();
-      import('./scene/particle-signature.js')
-        .then(({ mountParticleSignature }) => mountParticleSignature(signature))
-        .catch((error) => console.warn('Unable to initialize the footer animation.', error));
-    }, { rootMargin: '800px' });
-    prewarm.observe(signature);
-  }
   if (/[?&]debug\b/.test(location.search)) initDebug();
   wipe = createWipe(() => field);
 

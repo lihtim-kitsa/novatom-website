@@ -339,8 +339,10 @@ p { max-width: 38rem; }
 .display-sm { font-size: clamp(2.4rem, 5.6vw, 6rem); max-width: 13ch; }
 
 /* ------------------------------------------------------------------ section rail */
-html:has(.rail:not([hidden])) { scroll-padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
-body:has(.rail:not([hidden])) { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+html:has(.rail:not([hidden])) {
+  --rail-clearance: calc(76px + env(safe-area-inset-bottom));
+  scroll-padding-bottom: var(--rail-clearance);
+}
 .rail {
   position: fixed;
   z-index: 45;
