@@ -295,6 +295,33 @@ vec3 cobaltRibbon() {
   return vec3(x + 0.21 * width * cos(angle), y + width * cos(angle), z + width * sin(angle));
 }
 
+vec3 robotLink(vec2 start, vec2 end, float radius) {
+  vec2 axis = normalize(end - start);
+  vec2 normal = vec2(-axis.y, axis.x);
+  float angle = gS.z * 6.2831853;
+  return vec3(mix(start, end, gS.x) + normal * (cos(angle) * radius), sin(angle) * radius);
+}
+
+vec3 robotCell() {
+  vec2 base = vec2(-1.95, -1.56);
+  vec2 shoulder = vec2(-1.95, -.62);
+  vec2 elbow = vec2(-.82, 1.67);
+  vec2 wrist = vec2(1.48, .82);
+  float part = gS.y;
+  if (part < .16) return robotLink(base, shoulder, .52);
+  if (part < .39) return robotLink(shoulder, elbow, .38);
+  if (part < .61) return robotLink(elbow, wrist, .32);
+  if (part < .72) return robotLink(wrist, vec2(1.48, -.14), .19);
+  if (part < .85) {
+    vec2 joint = part < .76 ? shoulder : (part < .81 ? elbow : wrist);
+    float angle = gS.x * 6.2831853;
+    return vec3(joint + vec2(cos(angle), sin(angle)) * .41, (gS.z - .5) * .85);
+  }
+  if (part < .94) return vec3(mix(.63, 2.33, gS.x), -1.42 + .22 * gS.w, (gS.z - .5) * 1.45);
+  if (part < .97) return vec3(1.48 + (gS.z - .5) * .06, mix(-1.2, -.14, gS.x), .02);
+  return vec3(mix(-2.85, 2.85, gS.x), -1.64, (gS.z - .5) * 1.8);
+}
+
 vec3 statePos(int k) {
   vec3 r;
   if (k <= 0) {
@@ -327,12 +354,7 @@ vec3 statePos(int k) {
       r = vec3(scanX(), (gS.x - 0.5) * 6.8, (gS.z - 0.5) * 4.0);
     }
   } else if (k == 4) {
-    r = aClass < 0.5 ? cloud() : rotZ(-0.27) * rotX(0.31) * lattice() * 0.53 - vec3(1.15, 0.0, 0.0);
-    if (gS.y < 0.13) {
-      float x = gS.x;
-      float wave = sin(x * 24.0) * exp(-4.6 * abs(x - 0.38));
-      r = vec3(0.85 + 4.4 * x, wave * 1.05, 0.1 + (gS.z - 0.5) * 0.16);
-    }
+    r = robotCell();
   } else if (k == 5) {
     r = aClass < 0.5 ? cloud() : lattice();
   } else if (k == 6) {
@@ -382,6 +404,7 @@ float stateSize(int k) {
 
 float stateAlpha(int k) {
   if (k == 3) return 1.0;
+  if (k == 4) return .85;
   if (k == 7 || k == 13) return 1.0;
   if (k == 8) return brandStrand() ? 0.66 : 0.94;
   if (k == 11) return gS.y < 0.29 ? 0.38 : (gS.y < 0.40 ? 0.28 : 0.85);
@@ -490,18 +513,13 @@ void main() {
   col = mix(col, mix(screened, uCobalt, plane), screenW);
   alpha *= mix(1.0, mix(1.0 - passed * (1.0 - selected) * 0.12, 0.45, plane), screenW);
   size *= 1.0 + screenW * (1.1 * flash + mix(0.22, 0.32, selected) * passed) * (1.0 - plane);
-  float measureW = mix(float(k0 == 4), float(k1 == 4), fi) * surv;
-  // A pulse crosses the growing specimen and decays as the signal returns.
-  float travel = fract(gT * 0.46);
-  float probe = mix(-5.0, 5.0, 1.0 - abs(2.0 * travel - 1.0));
-  float response = exp(-pow((p.x - probe) / 0.42, 2.0)) * measureW;
-  col = mix(col, mix(uCobalt, vec3(1.0), 0.75), response);
-  size *= 1.0 + response * 0.9;
-  float trace = mix(float(k0 == 4), float(k1 == 4), fi) * step(gS.y, 0.13);
-  float traceReveal = smoothstep(gS.x, gS.x + 0.12, travel * 1.9 - 0.42);
-  col = mix(col, mix(uCobalt, uFg, 0.25), trace);
-  alpha = mix(alpha, traceReveal, trace);
-  size *= 1.0 + trace * 0.55;
+  float measureW = mix(float(k0 == 4), float(k1 == 4), fi);
+  float specimen = step(.85, gS.y);
+  float beam = step(.94, gS.y) * (1.0 - step(.97, gS.y));
+  vec3 cellInk = mix(uFg, uCobalt, specimen * .75);
+  cellInk = mix(cellInk, vec3(1.0), beam);
+  col = mix(col, cellInk, measureW);
+  alpha *= mix(1.0, .42 + .58 * sin(gT * 2.6 - gS.x * 2.2) * sin(gT * 2.6 - gS.x * 2.2), beam * measureW);
 
 
   float oid = floor(gS.w * 2.999);
@@ -584,6 +602,8 @@ void main() {
   rx = mix(rx, uPar.y * 0.45, coreW);
   ry = mix(ry, uPar.x * 0.23, ribbonW);
   rx = mix(rx, uPar.y * 0.17, ribbonW);
+  ry = mix(ry, -.28 + uPar.x * .25, measureW);
+  rx = mix(rx, -.24 + uPar.y * .2, measureW);
   p = rotX(rx) * rotY(ry) * p;
   p.xy += uOffset;
   p.y += uVel * (0.35 + gS.z) * 0.9 * (1.0 - coreW);
@@ -617,7 +637,7 @@ void main() {
     if (k0 >= 5 && k1 < 5) bf = 1.0 - smoothstep(0.0, 0.35, f);
     else if (k0 < 5 && k1 >= 5) bf = smoothstep(0.65, 1.0, f);
     else if (k0 == 7) bf = smoothstep(0.5, 0.84, f);
-    vAlpha = 1.25 * uBondA * latW * surv * (1.0 - orb) * (1.0 - trace) * alpha * clear * fade * bf;
+    vAlpha = 1.25 * uBondA * latW * surv * (1.0 - orb) * (1.0 - measureW) * alpha * clear * fade * bf;
     return;
   }
 

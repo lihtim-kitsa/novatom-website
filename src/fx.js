@@ -171,7 +171,11 @@ export function buildRail(onGo, signal) {
   const scale = document.createElement('span');
   scale.className = 'rail-scale';
   scale.setAttribute('aria-hidden', 'true');
-  button.append(scale);
+  const label = document.createElement('span');
+  label.className = 'rail-label';
+  label.setAttribute('aria-hidden', 'true');
+  label.textContent = secs[0].dataset.rail;
+  button.append(label, scale);
   button.setAttribute('aria-controls', 'rail-links');
   button.setAttribute('aria-expanded', 'false');
   const panel = document.createElement('div');
@@ -189,7 +193,9 @@ export function buildRail(onGo, signal) {
     link.addEventListener('click', e => {
       e.preventDefault();
       setOpen(false);
-      button.focus({ preventScroll: true });
+      const heading = section.querySelector('h1, h2, h3') || section;
+      heading.tabIndex = -1;
+      heading.focus({ preventScroll: true });
       onGo(section);
     });
     return link;
@@ -212,20 +218,38 @@ export function buildRail(onGo, signal) {
   rail.addEventListener('focusout', (e) => {
     if (e.relatedTarget && !rail.contains(e.relatedTarget)) setOpen(false);
   }, { signal });
-  let cur = -1, progress = -1;
+  let cur = -1, progress = -1, geometry;
+  const sectionAt = (y, geo) => {
+    const center = y + innerHeight * 0.5;
+    let active = 0;
+    secs.forEach((section, i) => {
+      const bounds = geo.sections?.[section.id];
+      if (bounds && center >= bounds.top) active = i;
+    });
+    return active;
+  };
+  const scrollSpan = geo => Math.max(1, (geo.page || innerHeight) - innerHeight);
+  scale.addEventListener('pointermove', event => {
+    if (!geometry || event.pointerType !== 'mouse') return;
+    const bounds = scale.getBoundingClientRect();
+    const fraction = clamp((event.clientX - bounds.left) / bounds.width, 0, 1);
+    label.textContent = secs[sectionAt(fraction * scrollSpan(geometry), geometry)].dataset.rail;
+  });
+  scale.addEventListener('pointerleave', () => {
+    label.textContent = secs[Math.max(0, cur)].dataset.rail;
+  });
   return {
     setActive(y, geo) {
-      const span = Math.max(1, (geo.page || innerHeight) - innerHeight);
-      const percent = Math.round(clamp(y / span, 0, 1) * 100);
+      geometry = geo;
+      const percent = Math.round(clamp(y / scrollSpan(geo), 0, 1) * 100);
       if (percent !== progress) {
         progress = percent;
         button.style.setProperty('--rail-progress', `${percent}%`);
       }
-      const yc = y + innerHeight * 0.5;
-      let a = 0;
-      secs.forEach((s, i) => { const g = geo.sections && geo.sections[s.id]; if (g && yc >= g.top) a = i; });
+      const a = sectionAt(y, geo);
       if (a === cur) return;
       cur = a;
+      label.textContent = secs[a].dataset.rail;
       button.setAttribute('aria-label', `Sections: ${secs[a].dataset.rail}, ${a + 1} of ${secs.length}`);
       links.forEach((l, i) => { l.classList.toggle('is-on', i === a); if (i === a) l.setAttribute('aria-current', 'location'); else l.removeAttribute('aria-current'); });
     },

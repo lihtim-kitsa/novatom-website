@@ -121,9 +121,12 @@ html.has-cursor input, html.has-cursor textarea { cursor: text; }
 .foot { display: block; padding: clamp(3rem, 8vh, 6rem) var(--pad) 1.5rem; border-top: 1px solid var(--line); background: transparent; overflow: hidden; position: relative; z-index: 2; color: var(--mute); background: rgba(4, 6, 11, 0.86); }
 .foot-top { display: flex; flex-wrap: wrap; gap: 1.2rem 3rem; align-items: baseline; justify-content: space-between; }
 .foot-mark {
-  font-family: var(--f-display); font-weight: 800; font-stretch: 75%; font-size: clamp(6rem, 26vw, 30rem); line-height: 0.82;
-  letter-spacing: -0.06em; color: transparent; -webkit-text-stroke: 1px rgba(233, 235, 238, 0.22);
+  font-family: var(--f-title); font-weight: 800; font-size: min(14vw, 30rem); line-height: 0.82;
+  letter-spacing: -0.06em; color: transparent; -webkit-text-stroke: 1px rgba(233, 235, 238, 0.30);
   margin: clamp(2rem, 6vh, 4rem) 0 -0.1em; white-space: nowrap; user-select: none;
+}
+@media (max-width: 560px) {
+  .foot-mark { font-size: 13vw; }
 }
 .foot .copy { margin-top: 1.4rem; font-size: 0.9rem; }
 

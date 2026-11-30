@@ -2,19 +2,38 @@
       <div class="phero-inner">
         <h1 id="h-prod" class="display" data-split data-react>What runs on our floor.</h1>
         <p class="lede">Our software is the front half of the lab. The physical production floor is in the making.</p>
-        <div class="mobile-scene" aria-hidden="true"></div>
       </div>
     </section>
 
-    <section class="catalog" id="catalog" aria-labelledby="h-cat" data-rail="Catalog" data-pose="st:8;op:.08">
+    <section class="catalog" id="catalog" aria-labelledby="h-cat" data-rail="Working software" data-pose="st:8;op:.08">
       <div class="catalog-inner">
-        <h2 id="h-cat" class="h2" data-split>Catalog</h2>
-        <ul class="packs">
-          <li class="pack-row"><a class="pr-name" href="/nexcon">NexCon-03</a><span class="pr-prod">Design room</span><span class="pr-desc">Proposes and screens compound semiconductors and dielectrics.</span><span class="status status-live">Working software</span></li>
-          <li class="pack-row"><a class="pr-name" href="/kronig">Kronig</a><span class="pr-prod">Test room</span><span class="pr-desc">Simulates a device from a plain-English request.</span><span class="status status-live">Working software</span></li>
-          <li class="pack-row"><span class="pr-name">Die-attach paste line</span><span class="pr-prod">Production floor</span><span class="pr-desc">Our first physical line is for materials that bond a chip to its base and carry heat and current away.</span><span class="status">In the making</span></li>
-          <li class="pack-row"><span class="pr-name">Robotic cell</span><span class="pr-prod">Production floor</span><span class="pr-desc">Motion systems for repeatable processing, imaging and measurement, and arm-based handling.</span><span class="status">In the making</span></li>
-          <li class="pack-row"><span class="pr-name">Further materials</span><span class="pr-prod">Production floor</span><span class="pr-desc">Neighbouring pastes and interface materials on the same floor.</span><span class="status">Next</span></li>
+        <h2 id="h-cat" class="h2" data-split>Working software</h2>
+        <ul class="product-software" role="list">
+          <li>
+            <a class="product-link" href="/nexcon" aria-labelledby="product-nexcon">
+              <p class="pr-prod">Design room</p>
+              <h3 id="product-nexcon">NexCon-03</h3>
+              <p class="pr-desc">Proposes and screens compound semiconductors and dielectrics.</p>
+              <span class="product-arrow" aria-hidden="true">→</span>
+            </a>
+          </li>
+          <li>
+            <a class="product-link" href="/kronig" aria-labelledby="product-kronig">
+              <p class="pr-prod">Test room</p>
+              <h3 id="product-kronig">Kronig</h3>
+              <p class="pr-desc">Simulates a device from a plain-English request.</p>
+              <span class="product-arrow" aria-hidden="true">→</span>
+            </a>
+          </li>
         </ul>
       </div>
+    </section>
+
+    <section class="product-floor" id="production-floor" aria-labelledby="h-production-floor" data-rail="Production floor">
+      <h2 id="h-production-floor" class="h2" data-split>Production floor</h2>
+      <ul class="product-floor-list" role="list">
+        <li><h3>Die-attach paste line</h3><p class="pr-desc">Our first physical line is for materials that bond a chip to its base and carry heat and current away.</p><p class="status">In the making</p></li>
+        <li><h3>Robotic cell</h3><p class="pr-desc">Motion systems for repeatable processing, imaging and measurement, and arm-based handling.</p><p class="status">In the making</p></li>
+        <li><h3>Further materials</h3><p class="pr-desc">Neighbouring pastes and interface materials on the same floor.</p><p class="status">Next</p></li>
+      </ul>
     </section>

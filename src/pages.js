@@ -9,7 +9,7 @@ gsap.registerPlugin(ScrollTrigger, SplitText, ScrambleTextPlugin);
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
-const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+
 
 /* ------------------------------------------------------------------ headings: masked line rise, reactive letters on display type */
 export function initHeadings(env) {
@@ -62,35 +62,27 @@ export function initHeadings(env) {
 /* ------------------------------------------------------------------ per-frame DOM driven by the director (home) */
 export function createPageTicker() {
   const heroTrack = $('.hero-track');
-  const stepEls = $$('.step');
-  const stepsList = $('#steps');
-  const stepLive = $('#stepLive');
+  const workflowStages = $$('.workflow-stage > div');
   const space = $('#space');
-  const stepButtons = stepEls.map((step) => step.querySelector('.step-btn'));
-  let activeStep = -1, lastProgress = -1, lastDa = -1, lastSb = -1;
+  let lastDa = -1, lastSb = -1;
   let lastMission = -1;
+  let lastWorkflowPhase;
 
   return (T) => {
+    const phase = Math.round((T.workflowPhase ?? -1) * 100) / 100;
+    if (workflowStages.length && phase !== lastWorkflowPhase) {
+      lastWorkflowPhase = phase;
+      workflowStages.forEach((stage, index) => {
+        const opacity = Math.max(0, 1 - Math.abs(phase - index) * 2);
+        stage.style.setProperty('--stage-opacity', opacity);
+      });
+    }
     if (heroTrack) {
       const mission = Math.round((T.hm ?? 1) * 1000) / 1000;
       if (mission !== lastMission) {
         heroTrack.style.setProperty('--hero-mission', mission);
         heroTrack.classList.toggle('show-hero-mission', mission > 0);
         lastMission = mission;
-      }
-    }
-    if (stepsList) {
-      const progress = Math.round(T.lp * 1000);
-      if (progress !== lastProgress) {
-        stepsList.style.setProperty('--p', progress / 1000);
-        lastProgress = progress;
-      }
-      const stage = T.lp * 5;
-      const n = stage < 0.45 ? 0 : clamp(Math.round(stage), 1, 5);
-      if (n !== activeStep) {
-        activeStep = n;
-        stepEls.forEach((el, i) => { el.classList.toggle('is-active', i + 1 === n); stepButtons[i]?.setAttribute('aria-current', i + 1 === n ? 'step' : 'false'); });
-        if (n > 0 && stepLive) stepLive.textContent = `Step ${n} of 5: ${stepButtons[n - 1]?.getAttribute('aria-label')?.replace(/^Go to stage \d+: /, '') ?? ''}`;
       }
     }
     if (space) {
@@ -345,7 +337,7 @@ function initCore(env) {
   const tabs = $$('.packtab');
   const title = $('#packTitle');
   const slotEls = $$('#packSlots dd');
-  let cur = 0, auto = null, userTouched = false;
+  let cur = 0;
 
   const setStatic = (i) => {
     const pk = PACKS[i];
@@ -358,20 +350,13 @@ function initCore(env) {
   flash.fromTo('.bus', { strokeOpacity: 0.25 }, { strokeOpacity: 1, duration: 0.25, stagger: 0.04, yoyo: true, repeat: 1, ease: 'power1.inOut' });
   flash.fromTo('.c-ring', { strokeOpacity: 0.5 }, { strokeOpacity: 1, duration: 0.3, yoyo: true, repeat: 1 }, 0);
 
-  function setPack(i, byUser) {
+  function setPack(i) {
     if (i === cur) return;
     cur = i;
-    const pk = PACKS[i];
-    tabs.forEach((t, k) => { t.classList.toggle('is-on', k === i); t.setAttribute('aria-pressed', String(k === i)); });
-    if (env.reduced) { setStatic(i); return; }
-    const card = $('#packCard');
-    gsap.fromTo(card, { x: 34, opacity: 0.5 }, { x: 0, opacity: 1, duration: 0.7, ease: 'power3.out' });
-    flash.restart();
-    gsap.to(title, { duration: 0.6, scrambleText: { text: pk.name, chars: 'abcdefghijklmnopqrstuvwxyz', speed: 0.8 } });
-    slotEls.forEach((el, k) => gsap.to(el, { duration: 0.7, delay: 0.06 * k, scrambleText: { text: pk.slots[k], chars: 'lowerCase', speed: 0.7 } }));
-    if (byUser) { userTouched = true; if (auto) auto.kill(); }
+    setStatic(i);
+    if (!env.reduced) flash.restart();
   }
-  tabs.forEach((t, k) => t.addEventListener('click', () => setPack(k, true), { signal: env.signal }));
+  tabs.forEach((t, k) => t.addEventListener('click', () => setPack(k), { signal: env.signal }));
 
   setStatic(0);
   if (env.reduced) return;
@@ -401,12 +386,6 @@ function initCore(env) {
   // dashes flow along the bus toward the pack
   gsap.to('.bus', { strokeDashoffset: -40, duration: 1.6, ease: 'none', repeat: -1 });
 
-  // the pack swaps itself until a visitor picks one
-  auto = gsap.delayedCall(4.6, function advance() {
-    if (userTouched) return;
-    setPack((cur + 1) % PACKS.length, false);
-    auto.restart(true);
-  });
 }
 
 /* ------------------------------------------------------------------ contact form */
@@ -468,22 +447,6 @@ function initQuestions(env) {
   });
 }
 
-/* ------------------------------------------------------------------ loop stages: click one to scroll to its full state */
-function initLoopSteps(env) {
-  $$('.step-btn').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const geo = window.__geo && window.__geo.loop;
-      if (!geo) return;
-      const k = parseInt(btn.dataset.go, 10);
-      // stage k is fully formed at progress k/5; nudge past the boundary so the step label is unambiguous
-      const lp = k >= 5 ? 1 : (k + 0.02) / 5;
-      const y = Math.round(geo.top + lp * (geo.h - innerHeight));
-      if (env.lenis && env.lenis()) env.lenis().scrollTo(y, { duration: 1.6, easing: (t) => 1 - Math.pow(1 - t, 4) });
-      else window.scrollTo({ top: y, behavior: 'auto' });
-    }, { signal: env.signal });
-  });
-}
-
 function initNewsroomWire({ signal }) {
   const wire = $('.newsroom-wire');
   if (!wire || !('IntersectionObserver' in window)) return;
@@ -495,102 +458,10 @@ function initNewsroomWire({ signal }) {
   signal.addEventListener('abort', () => observer.disconnect(), { once: true });
 }
 
-function initPressPreview({ signal, reduced }) {
-  const links = $$('.news-list a[data-press-image]');
-  if (!links.length || reduced || document.documentElement.classList.contains('safe')) return;
-
-  const canPreview = matchMedia('(any-hover: hover) and (prefers-reduced-motion: no-preference)');
-  const preview = document.createElement('div');
-  preview.className = 'press-preview';
-  preview.hidden = true;
-  preview.setAttribute('aria-hidden', 'true');
-  document.body.append(preview);
-
-  const photos = new Map();
-  let activeHover = null;
-  let previewWidth = 0;
-  let previewHeight = 0;
-  let x = 0;
-  let y = 0;
-
-  function positionPreview() {
-    const gap = 20;
-    const margin = 8;
-    const width = document.documentElement.clientWidth;
-    const height = document.documentElement.clientHeight;
-    const left = x + gap + previewWidth <= width - margin ? x + gap : x - gap - previewWidth;
-    const top = y + gap + previewHeight <= height - margin ? y + gap : y - gap - previewHeight;
-    preview.style.transform = `translate3d(${Math.max(margin, left)}px, ${Math.max(margin, top)}px, 0)`;
-  }
-
-  function dismiss() {
-    activeHover = null;
-    preview.hidden = true;
-    preview.replaceChildren();
-  }
-
-  for (const link of links) {
-    link.addEventListener('pointerenter', async (event) => {
-      if (event.pointerType !== 'mouse' || !canPreview.matches) return;
-      x = event.clientX;
-      y = event.clientY;
-      const source = link.dataset.pressImage;
-      const hover = {};
-      activeHover = hover;
-      let entry = photos.get(source);
-      if (entry) {
-        photos.delete(source);
-      } else {
-        const photo = new Image();
-        photo.alt = '';
-        photo.referrerPolicy = 'no-referrer';
-        photo.src = source;
-        entry = { photo, decoded: photo.decode() };
-      }
-      photos.set(source, entry);
-      if (photos.size > 4) photos.delete(photos.keys().next().value);
-      try {
-        await entry.decoded;
-      } catch {
-        if (photos.get(source) === entry) photos.delete(source);
-        return;
-      }
-      if (activeHover !== hover) return;
-      const { photo } = entry;
-      preview.replaceChildren(photo);
-      preview.hidden = false;
-      previewWidth = preview.offsetWidth;
-      previewHeight = preview.offsetHeight;
-      positionPreview();
-    }, { signal });
-    link.addEventListener('pointermove', (event) => {
-      if (!activeHover || event.pointerType !== 'mouse') return;
-      x = event.clientX;
-      y = event.clientY;
-      if (!preview.hidden) positionPreview();
-    }, { signal, passive: true });
-    link.addEventListener('pointerleave', dismiss, { signal });
-    link.addEventListener('pointercancel', dismiss, { signal });
-  }
-
-  window.addEventListener('blur', dismiss, { signal });
-  window.addEventListener('resize', dismiss, { signal });
-  canPreview.addEventListener('change', dismiss, { signal });
-  document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') dismiss();
-  }, { signal });
-  signal.addEventListener('abort', () => {
-    dismiss();
-    photos.clear();
-    preview.remove();
-  }, { once: true });
-}
-
 /* ------------------------------------------------------------------ one call per page load */
 export function initPageContent(env) {
   initHeadings(env);
   initQuestions(env);
-  initLoopSteps(env);
   initLedger(env);
   initKronig(env);
   initInverse(env);
@@ -598,7 +469,6 @@ export function initPageContent(env) {
   initMaterials(env);
   initExploreHover(env);
   initNewsroomWire(env);
-  initPressPreview(env);
   initCore(env);
   initForm(env);
 }

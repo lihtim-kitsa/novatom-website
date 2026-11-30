@@ -296,7 +296,13 @@ function initLinks() {
     // same-page anchors scroll smoothly
     if (u.pathname === currentPath && u.hash) {
       const el = $(u.hash);
-      if (el) { e.preventDefault(); lenis ? lenis.scrollTo(el, { duration: 1.8, easing: (t) => 1 - Math.pow(1 - t, 4) }) : el.scrollIntoView(); history.replaceState(null, '', u.hash); }
+      if (el) {
+        e.preventDefault();
+        if (el.tabIndex === -1 && el.hasAttribute('tabindex')) el.focus({ preventScroll: true });
+        if (lenis) lenis.scrollTo(el, { duration: 1.8, easing: (t) => 1 - Math.pow(1 - t, 4) });
+        else el.scrollIntoView();
+        history.replaceState(null, '', u.hash);
+      }
       return;
     }
     if (!PAGES.has(u.pathname)) return;

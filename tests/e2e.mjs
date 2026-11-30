@@ -109,20 +109,24 @@ await test('home scroll story: wordmark -> dive -> search cloud -> five stages -
   const { ctx, page } = await open(browserGpu, { path: '/' });
   const geo = await geoOf(page), vh = 900;
   const sp = (f) => geo.space.top + f * (geo.space.h - vh);
-  const lp = (f) => geo.loop.top + f * (geo.loop.h - vh);
-  const seq = [['hero', 0], ['dive', sp(0.3)], ['cloud', sp(0.95)], ['l1', lp(0.2)], ['l2', lp(0.4)], ['l3', lp(0.6)], ['l4', lp(0.78)], ['l5', lp(0.98)], ['explore', geo.explore.top + 200]];
+  const stages = await page.locator('.workflow-stage').evaluateAll(items => items.map(el => {
+    const rect = el.getBoundingClientRect();
+    return [el.querySelector('h3').textContent, rect.top + scrollY + rect.height / 2 - innerHeight / 2];
+  }));
+  const seq = [['hero', 0], ['dive', sp(0.3)], ['cloud', sp(0.95)], ...stages, ['explore', geo.explore.top + 200]];
   const out = [];
   for (const [name, y] of seq) {
     await page.evaluate((v) => window.scrollTo(0, v), y);
     await page.waitForTimeout(1500);
-    out.push([name, await page.evaluate(() => { const s = window.__field.state; return { a: s.a, b: s.b, m: +s.m.toFixed(2), sc: +s.scale.toFixed(1), step: document.querySelector('.step.is-active h3')?.innerText.replace(/\s+/g, ' ') || '', recipes: document.getElementById('spaceRecipes').textContent }; })]);
+    out.push([name, await page.evaluate(() => { const s = window.__field.state; return { a: s.a, b: s.b, m: +s.m.toFixed(2), sc: +s.scale.toFixed(1), recipes: document.getElementById('spaceRecipes').textContent }; })]);
   }
   await ctx.close();
   const g = Object.fromEntries(out);
   // During startup the emblem and wordmark appear in the reverse order.
   const heroHasWordmark = [g.hero.a, g.hero.b].sort().join() === '7,8';
-  const ok = heroHasWordmark && g.dive.sc > 3 && g.cloud.a === 0 && g.cloud.recipes === '78,125' && /Order/.test(g.l1.step) && /Design/.test(g.l2.step) && /Screen/.test(g.l3.step) && /Robotic make and measure/i.test(g.l4.step) && /Check and learn/i.test(g.l5.step) && g.explore.a === 9 && g.explore.b === 9;
-  return { ok, detail: out.map(([n, s]) => `${n}:${s.a}>${s.b}@${s.m} x${s.sc}${s.step ? ' ' + s.step : ''}`).join(' ') };
+  const poses = stages.map(([name]) => g[name].m >= .5 ? g[name].b : g[name].a);
+  const ok = heroHasWordmark && g.dive.sc > 3 && g.cloud.a === 0 && g.cloud.recipes === '78,125' && poses.join() === '1,2,3,4,8' && g.explore.a === 9 && g.explore.b === 9;
+  return { ok, detail: out.map(([n, s]) => `${n}:${s.a}>${s.b}@${s.m} x${s.sc}`).join(' ') };
 });
 
 await test('materials page: four families morph the crystal, structure text and aria-pressed update', async () => {
@@ -244,7 +248,7 @@ await test('?motion=reduce still produces the static layout (kept for testing on
   const { ctx, page, errors } = await open(browserGpu, { path: '/?motion=reduce' });
   const r = await page.evaluate(() => ({
     cls: document.documentElement.className, lenis: document.documentElement.classList.contains('lenis'),
-    wipe: getComputedStyle(document.getElementById('wipe')).display, steps: [...document.querySelectorAll('.step')].every((s) => getComputedStyle(s).display !== 'none'),
+    wipe: getComputedStyle(document.getElementById('wipe')).display, steps: document.querySelectorAll('.workflow-stage h3 + p').length === 5,
     h1: getComputedStyle(document.querySelector('h1')).visibility, recipes: document.getElementById('spaceRecipes').textContent,
     spaceH: document.getElementById('space').getBoundingClientRect().height, frozen: window.__field?.frozen,
   }));

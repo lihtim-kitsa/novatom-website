@@ -42,7 +42,7 @@ export function createDirector(env) {
   let crystalBox = null;
   let markBox = null;
   let mobileBox = null;
-  let loopCopy = null;
+  let workflowStops = [];
 
   let heroMarkWidth = 0;
   let heroTrack = null;
@@ -50,7 +50,12 @@ export function createDirector(env) {
   let page = 'home';
   const mobile = () => innerWidth <= 820;
 
-  const loopClear = (mob) => (mob ? [-1, -1, 1, -0.05] : [-1, -1, -0.12, 1]);
+  const workflowFrame = () => mobile()
+    ? {
+      ox: 0, oy: -2.05, sc: 1.2 * Math.min(1, innerWidth / innerHeight / .46),
+      op: .78, cl: [-1, -.18, 1, 1],
+    }
+    : { ox: 5, oy: 0, sc: 1, op: .62, cl: [-1, -1, -.12, 1] };
 
   /** phone layout: centre the visual in the top half, text sits underneath */
   function adapt(p) {
@@ -69,7 +74,6 @@ export function createDirector(env) {
 
   function rebuild() {
     page = document.body.dataset.page || 'home';
-    loopCopy = document.querySelector('.loop-copy');
 
     const y = window.scrollY;
     const box = (el) => { const r = el.getBoundingClientRect(); return { top: r.top + y, h: r.height }; };
@@ -90,6 +94,10 @@ export function createDirector(env) {
     mobileBox = sceneBox('.mobile-scene');
     Object.keys(geo).forEach((k) => delete geo[k]);
     ['top', 'space', 'loop', 'explore'].forEach((id) => { const el = document.getElementById(id); if (el) geo[id] = box(el); });
+    workflowStops = $$('#loop .workflow-stage').map(el => {
+      const { top, h } = box(el);
+      return top + h / 2;
+    });
     geo.page = document.documentElement.scrollHeight;
     geo.sections = {};
     $$('main section[id]').forEach((el) => { geo.sections[el.id] = box(el); });
@@ -108,8 +116,7 @@ export function createDirector(env) {
     anchors.sort((a, b2) => a.at - b2.at);
 
     if (page === 'home' && geo.loop) {
-      const vh = innerHeight, mob = mobile();
-      anchors.unshift({ at: geo.loop.top + geo.loop.h - vh * 0.5, st: 8, op: 1, ox: mob ? 0 : 3.2, oy: mob ? 2.3 : 0, sc: 1, rp: 0, du: 0, cl: loopClear(mob), ck: 0.92 });
+      anchors.unshift({ at: geo.loop.top + geo.loop.h, st: 8, ...workflowFrame(), rp: 0, du: 0, ck: 0.92 });
     }
     anchors = anchors.map(adapt);
     return geo;
@@ -140,7 +147,6 @@ export function createDirector(env) {
     const hx = 0, hy = mob ? -0.35 : -1.95;
     const phoneFit = Math.min(1, innerWidth / vh / 0.46);
     const heroScale = mob ? 1.02 * phoneFit : 0.93;
-    const lx = mob ? 0 : 3.2, ly = mob ? 2.3 : 0;
     const T = { a: 8, b: 8, m: 0, sc: heroScale, ox: hx, oy: hy, op: 1, rp: 0.55, du: 1, cl: mob ? [-1, -1, 1, 0.15] : [-1, -1, 0.4, 0.35], ck: 0.05, lp: 0, sp: 0, da: 0, sb: 0 };
     const spaceTop = geo.space.top, spaceH = geo.space.h, loopTop = geo.loop.top;
     const travel = heroTrack?.travel || vh;
@@ -204,35 +210,36 @@ export function createDirector(env) {
     // entering the loop: settle the cloud into the loop pose
     const e = sstep(0, 1, (y - (loopTop - vh)) / vh);
     if (e > 0) {
-      T.sc = lerp(T.sc, mob ? 0.82 * phoneFit : 1, e); T.ox = lerp(T.ox, lx, e); T.oy = lerp(T.oy, ly, e);
-      T.cl = mixRect(T.cl, loopClear(mob), e); T.ck = lerp(T.ck, 0.92, e);
+      const frame = workflowFrame();
+      T.sc = lerp(T.sc, frame.sc, e);
+      T.ox = lerp(T.ox, frame.ox, e);
+      T.oy = lerp(T.oy, frame.oy, e);
+      T.op = lerp(T.op, frame.op, e);
+      T.cl = mixRect(T.cl, frame.cl, e); T.ck = lerp(T.ck, 0.92, e);
       T.rp = lerp(T.rp, 0, e); T.du = lerp(T.du, 0, e);
     }
     T.sb = Math.max(T.sb, sstep(0, 0.5, e));
 
-    const lp = clamp((y - loopTop) / (geo.loop.h - vh));
-    T.lp = lp;
-    if (y >= loopTop - 1) {
-      const stage = lp * 5;
-      const k = Math.min(5, Math.floor(stage));
-      T.a = k === 5 ? 8 : k;
-      T.b = k >= 4 ? 8 : k + 1;
-      T.m = k === 5 ? 0 : stage - k;
-      // Ease the horizontal adjustment in and out with the Define pose.
-      const defineWeight = T.a === 1 ? 1 - sstep(0.16, 0.84, T.m)
-        : T.b === 1 ? sstep(0.16, 0.84, T.m) : 0;
-      T.ox += (innerWidth <= 1024 ? -0.8 : 0.15) * defineWeight;
-      if (mob && loopCopy) {
-        const top = 64;
-        const room = Math.max(110, loopCopy.getBoundingClientRect().top - top - 12);
-        const aspect = innerWidth / vh;
-        const fit = Math.max(0.5, Math.min(1, aspect / 1.75));
-        const units = 36 * Math.tan(Math.PI / 9) / vh;
-        const frame = sstep(0, 0.08, lp);
-        const fittedScale = Math.min(innerWidth * 0.91 * units / 9.7, room * 0.90 * units / 8.5) / fit;
-        T.sc = lerp(T.sc, fittedScale, frame);
-        T.oy = lerp(T.oy, (vh / 2 - top - room / 2) * units, frame);
-        T.cl = [-1, -1, 1, 1 - (top + room) / vh * 2];
+    const center = y + vh * .5;
+    if (center >= loopTop && workflowStops.length) {
+      const poses = [0, 1, 2, 3, 4, 8];
+      const next = workflowStops.findIndex(stop => stop > center);
+      if (next < 0) {
+        T.a = T.b = poses[poses.length - 1];
+        T.m = 0;
+        T.workflowPhase = workflowStops.length - 1 + .5 * sstep(
+          workflowStops[workflowStops.length - 1], loopTop + geo.loop.h, center);
+      } else {
+        const from = next === 0 ? loopTop : workflowStops[next - 1];
+        T.a = poses[next];
+        T.b = poses[next + 1];
+        T.m = sstep(from, workflowStops[next], center);
+        T.workflowPhase = next - 1 + T.m;
+      }
+      if (mob) {
+        const robotWeight = lerp(Number(T.a === 4), Number(T.b === 4), T.m);
+        T.sc *= lerp(1, 1.12, robotWeight);
+        T.oy -= 1.58 * robotWeight;
       }
     }
     return T;
@@ -259,7 +266,7 @@ export function createDirector(env) {
   function target(y, showWordmark) {
     const yc = y + innerHeight * 0.5;
     if (page === 'home' && geo.loop && geo.space) {
-      const loopEnd = geo.loop.top + geo.loop.h - innerHeight * 0.5;
+      const loopEnd = geo.loop.top + geo.loop.h;
       if (yc <= loopEnd) return homeTarget(y, showWordmark);
       const P = anchorPose(y);
       frameMobileScene(P, y);

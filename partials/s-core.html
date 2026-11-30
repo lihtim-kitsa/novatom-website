@@ -1,9 +1,12 @@
     <section class="core" id="core" aria-labelledby="h-core" data-rail="The core loop" data-pose="st:10;op:1;ox:0;sc:1;rp:0;du:0;cl:-1 -1 1 1;ck:0" data-at2=".78" data-pose2="st:10">
       <div class="core-inner">
-        <div class="core-copy">
+        <header class="core-copy">
           <h1 id="h-core" class="h2 h1" data-split>A lab with hands.</h1>
           <p>Planning is half the job. The other half is physical: picking up, dosing, heating, probing. We are building both halves as one system, so the machine that learns is connected to the machine that acts.</p>
-          <h2 class="h3">One core, swappable domain packs</h2>
+          <a class="textlink" href="#domain-packs">Explore the core loop <span aria-hidden="true">↓</span></a>
+        </header>
+        <div class="core-controls">
+          <h2 class="h3" id="domain-packs" tabindex="-1">One core, swappable domain packs</h2>
           <div class="packtabs" id="packTabs" role="group" aria-label="Choose a domain pack">
             <button type="button" class="packtab is-on" data-pack="0" aria-pressed="true">Formulated materials</button>
             <button type="button" class="packtab" data-pack="1" aria-pressed="false">Electronic materials</button>
@@ -32,7 +35,7 @@
           <div class="packcard" id="packCard">
             <div class="pack-head">
               <p class="pack-kind">Domain pack</p>
-              <p class="pack-title" id="packTitle">Formulated materials</p>
+              <p class="pack-title" id="packTitle" role="status">Formulated materials</p>
             </div>
             <dl class="pack-slots" id="packSlots">
               <div><dt>Explores</dt><dd>Recipes and process conditions</dd></div>
