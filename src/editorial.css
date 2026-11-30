@@ -1060,7 +1060,7 @@ main[data-page="about"] > #company-hero {
   .contact .form { border-inline-start: 0; border-top: 1px solid var(--hairline); }
 }
 
-.newsroom .kronig-head { min-height: 0; }
+.newsroom .kronig-head { min-height: calc(100svh - var(--landing-offset)); }
 .newsroom .kronig-head .h2 {
   grid-column: 1 / -1;
   max-width: 100%;
@@ -1260,6 +1260,7 @@ main[data-page="about"] > #company-hero {
 }
 @media (max-width: 820px) {
   .newsroom-spread { grid-template-columns: minmax(0, 1fr); }
+  .newsroom .kronig-head { grid-template-rows: minmax(min-content, 1fr) auto; }
   .newsroom-index { border-inline-start: 0; border-top: 1px solid var(--hairline); }
 }
 
