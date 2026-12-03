@@ -1177,10 +1177,11 @@ main[data-page="about"] > #company-hero {
 .newsroom-label::after { content: ''; flex: 1; border-top: 1px solid var(--hairline); }
 .newsroom-spread {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: clamp(1.5rem, 5vw, 6rem);
   align-items: start;
 }
+.newsroom-lead-clipping { display: block; width: 100%; height: auto; border: 1px solid var(--hairline); }
 .newsroom-copy { display: grid; justify-items: start; gap: 1.15rem; }
 .newsroom-copy .h2 {
   font-size: clamp(2rem, 4.2vw, 5.2rem);
@@ -1189,8 +1190,6 @@ main[data-page="about"] > #company-hero {
 }
 .newsroom-copy .h2 em { color: var(--cobalt-t); font-style: normal; }
 .newsroom-copy > p { max-width: 52ch; }
-.newsroom-photo { margin: 0; border: 1px solid var(--hairline); background: var(--bg); }
-.newsroom-photo img { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; }
 
 .coverage-list { border-top: 1px solid var(--hairline); }
 .coverage-list > li { border-bottom: 1px solid var(--hairline); }
@@ -1204,7 +1203,8 @@ main[data-page="about"] > #company-hero {
 }
 .coverage-date { grid-column: 1; display: grid; gap: .2rem; font: .72rem/1.4 var(--f-data); text-transform: uppercase; color: var(--mute); }
 .coverage-date strong { color: var(--fg); font: 600 clamp(2rem, 3vw, 3.5rem)/1 var(--f-data); }
-.coverage-copy { grid-column: 2; grid-row: 1; min-width: 0; }
+.coverage-copy { grid-column: 2 / -1; grid-row: 1; min-width: 0; }
+.coverage-copy:has(+ .coverage-media) { grid-column: 2; }
 .coverage-copy .news-source { color: var(--cobalt-t); letter-spacing: .08em; text-transform: uppercase; }
 .coverage-copy h3 { margin-top: .45rem; max-width: 37ch; font: 600 clamp(1.3rem, 2.25vw, 2.8rem)/1.14 var(--f-title); letter-spacing: -.025em; }
 .coverage-summary { max-width: 62ch; margin-top: .75rem; color: var(--mute); line-height: 1.55; }
@@ -1216,11 +1216,8 @@ main[data-page="about"] > #company-hero {
   position: relative;
   aspect-ratio: 16 / 10;
   overflow: hidden;
-  background: var(--plate) url('/og.png') center / cover no-repeat;
 }
 .coverage-media img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.coverage-media--clipping img { object-position: center top; }
-.coverage-clipping-link { display: inline-block; margin-bottom: clamp(1.4rem, 3vw, 3.5rem); }
 .coverage-media span {
   position: absolute;
   inset: .5rem .5rem auto auto;
@@ -1235,7 +1232,8 @@ main[data-page="about"] > #company-hero {
   .coverage-row { grid-template-columns: minmax(0, 1fr) minmax(0, 5rem); }
   .coverage-date { grid-column: 1 / -1; display: flex; align-items: baseline; gap: .4rem; }
   .coverage-date strong { font-size: 1rem; }
-  .coverage-copy { grid-column: 1; grid-row: auto; }
+  .coverage-copy { grid-column: 1 / -1; grid-row: auto; }
+  .coverage-copy:has(+ .coverage-media) { grid-column: 1; }
   .coverage-media { grid-column: 2; grid-row: auto; }
   .coverage-media span { inset: auto 0 0 auto; width: 1.4rem; }
 }
