@@ -58,6 +58,9 @@
   .has-hero-particles .hero-track { min-height: calc(100svh + min(96svh, 980px)); }
   .has-hero-particles .hero-track > .hero { position: sticky; top: 0; }
 }
+@media (max-width: 820px) and (min-height: 540px) {
+  .has-hero-particles .hero-track { min-height: calc(100svh + clamp(12rem, 42svh, 23rem)); }
+}
 .hero-track {
   --hero-mission: 0;
   --hero-passage: 0;
@@ -303,10 +306,11 @@ body:has(#coreviz:hover) .site-grid.is-lit::after { opacity: 0; }
 }
 
 /* Low-contrast optical bench lighting, layered over the fixed particle canvas. */
-.hero {
-  background:
-    radial-gradient(ellipse at 54% 64%, rgba(31, 72, 158, .22), transparent 55%),
-    repeating-linear-gradient(113deg, rgba(163, 181, 219, .021) 0 1px, transparent 1px 6px);
+html:is(:not(.hero-entry), .hero-entry-reveal) #top.hero {
+  background: radial-gradient(ellipse at 50% 55%, rgba(31, 72, 158, .15), transparent 66%);
+}
+#top :is(.hero-signature, .hero-mission .display) {
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, .35));
 }
 .loop-sticky::before {
   content: "";
@@ -325,7 +329,6 @@ body:has(#coreviz:hover) .site-grid.is-lit::after { opacity: 0; }
     linear-gradient(90deg, rgba(4, 6, 11, .96), rgba(4, 6, 11, .67) 34%, transparent 68%);
 }
 @media (max-width: 820px) {
-  .hero { background-position: center; }
   .loop-sticky::before { mask-image: radial-gradient(ellipse at 50% 28%, #000 5%, transparent 51%); }
   .explore {
     background:
@@ -696,7 +699,7 @@ html.reduced body:is([data-page="nexcon"], [data-page="contact"]) #gl { visibili
   .kronig-lead { gap: .75rem; }
   .core-inner, .coreviz { gap: 1rem; }
   .packtabs button, .menu-btn { min-height: 44px; }
-  .explore { align-items: center; min-height: 100svh; }
+  .explore { align-items: center; min-height: 0; padding-block: clamp(2.5rem, 8vw, 4rem); }
   .explore-inner { background: transparent; padding: 0; }
   .explore-list a { min-height: 48px; }
   .hero .hero-actions { gap: .65rem 1.15rem; }
@@ -1333,11 +1336,13 @@ main[data-page="about"] > #company-hero {
 .mission-process { align-content: center; }
 
 @media (max-width: 820px) {
+  html:not(.reduced) #space { height: calc(100svh + clamp(14rem, 48svh, 25rem)); }
+  .workflow { padding-block: clamp(2.5rem, 8vw, 4rem); }
   .workflow-heading, .workflow-stages { width: 100%; }
   .workflow-stage {
-    min-height: 68svh;
+    min-height: clamp(14rem, 40svh, 21rem);
     align-items: start;
-    padding-top: clamp(1.5rem, 5svh, 3rem);
+    padding-top: clamp(1.5rem, 5vw, 2.5rem);
     text-align: start;
   }
 }
@@ -1365,5 +1370,34 @@ html.reduced .workflow-stage { min-height: 0; }
     max-width: none;
     font-size: clamp(2.25rem, 4.4vw, 7rem);
     text-transform: none;
+  }
+}
+
+@media (max-width: 820px) {
+  #main { --mobile-landing-gap: clamp(2.5rem, 9vw, 4rem); }
+
+  #main > section:first-child,
+  #main #company-hero,
+  #company-hero .about-band,
+  .product-spread > #products,
+  #core .core-copy,
+  :is(#kronig, #newsroom) .kronig-head {
+    min-height: 0;
+  }
+
+  #company-hero .about-band,
+  .product-spread > #products,
+  #core .core-copy,
+  :is(#kronig, #newsroom) .kronig-lead,
+  #contact .contact-copy {
+    padding-block: var(--mobile-landing-gap);
+  }
+
+  #main #nexcon { padding-top: calc(var(--landing-offset) + var(--mobile-landing-gap)); }
+  #nexcon .mats { margin-top: calc(var(--mobile-landing-gap) - 1.2rem); }
+
+  #main .privacy-policy {
+    gap: var(--mobile-landing-gap);
+    padding-top: calc(var(--landing-offset) + var(--mobile-landing-gap));
   }
 }

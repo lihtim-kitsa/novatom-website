@@ -78,7 +78,8 @@ uniform vec3  uAmber;
 uniform vec3  uCobalt;
 uniform vec4  uClear;     // text-safe rectangle in NDC: x0 y0 x1 y1
 uniform float uClearK;    // 0..1 how strongly points fade inside it
-uniform float uMode;      // 0 points, 1 bond lines
+uniform float uMode;      // 0 scene points, 1 bond lines, 2 hero stars
+uniform float uHeroStars;
 uniform float uBondA;     // bond opacity for this draw
 
 out vec3  vColor;
@@ -155,10 +156,17 @@ ${wordmarkInk}
 
 const float wordmarkOrbitEnd = 0.10;
 const float wordmarkDustEnd = 0.13;
+uniform float uCompact;
 
 // State 7 reserves most points for readable lettering.
 vec3 wordmark() {
   if (gS.y < wordmarkOrbitEnd) {
+    if (uCompact > 0.5) {
+      float side = gS.w < 0.5 ? -1.0 : 1.0;
+      float angle = gS.x * 6.2831853 + gT * 0.19 * side;
+      vec3 ring = vec3(cos(angle) * 6.25, sin(angle) * 2.15, 0.0);
+      return rotZ(side * 0.21) * rotX(0.92) * ring;
+    }
     float id = floor(gS.w * 2.999);
     float dir = mod(id, 2.0) < 0.5 ? 1.0 : -1.0;
     float th = gS.x * 6.2831853 + gT * (0.30 + 0.10 * id) * dir;
@@ -167,7 +175,7 @@ vec3 wordmark() {
     return rotZ(roll) * rotX(0.95) * v;
   }
   if (gS.y < wordmarkDustEnd) return cloud();
-  return aTxt + flow(aTxt * 1.3, gT) * 0.016;
+  return mix(aTxt + flow(aTxt * 1.3, gT) * 0.016, vec3(aTxt.xy, 0.0), uCompact);
 }
 
 vec2 waferXY() {
@@ -423,6 +431,24 @@ float revealOf(int k, float fr) {
 }
 
 void main() {
+  if (uMode > 1.5) {
+    float depth = aSeed.z;
+    vec2 uv = aSeed.xy;
+    if (aSeed.w > 0.45) {
+      uv.y = (uv.y + depth) * 0.5 + (uv.x - 0.5) * 0.18;
+    }
+    vec2 drift = vec2(0.005, 0.010) * uTime * mix(0.2, 1.0, depth);
+    uv = fract(uv + drift + uPar * depth * 0.035);
+    float edge = smoothstep(0.0, 0.045, min(min(uv.x, uv.y), 1.0 - max(uv.x, uv.y)));
+    float bright = pow(aSeed.w, 5.0);
+    float twinkle = 0.86 + 0.14 * sin(uTime * (0.7 + depth) + aSeed.x * 6.2832);
+    vColor = mix(vec3(0.61, 0.74, 0.94), vec3(0.93, 0.96, 1.0), bright);
+    vAlpha = uHeroStars * edge * twinkle * mix(0.16, 0.62, bright);
+    gl_PointSize = max(1.0, uPx * mix(1.15, 2.9, bright));
+    gl_Position = vec4(uv * 2.0 - 1.0, 0.0, 1.0);
+    return;
+  }
+
   gC = position;
   gS = aSeed;
   gT = uTime;
@@ -471,13 +497,15 @@ void main() {
   float elec = step(0.985, gS.z) * ringW;                      // a few bright electrons on the orbits
   float sx = mix(-8.0, 8.0, fract(gT * 0.14));                   // a glint sweeps across the letters
   float glint = glyphW * exp(-pow((aTxt.x - sx) / 0.9, 2.0));
-  size *= (1.0 - 0.35 * ringW) * (1.0 + 2.2 * elec) * (1.0 + 0.55 * glint) * (1.0 - 0.45 * dustW);
+  size *= (1.0 - 0.35 * ringW) * (1.0 + mix(2.2, 1.35, uCompact) * elec)
+    * (1.0 + mix(0.55, 0.06, uCompact) * glint) * (1.0 - 0.45 * dustW);
   alpha *= (1.0 - 0.45 * ringW) * (1.0 - 0.6 * dustW);
-  alpha += 0.8 * elec;
-  float shimmer = glyphW;
+  alpha += mix(0.8, 0.45, uCompact) * elec;
+  float shimmer = glyphW * (1.0 - uCompact);
   size *= 1.0 + 0.45 * shimmer * max(0.0, sin(aTxt.x * 1.5 - gT * 1.7 + aTxt.y * 0.8));
-  size *= 1.0 + 0.32 * glyphW;
-  alpha *= 1.0 + glyphW * (0.26 - 0.12 * sin(gT * 2.3 + gS.x * 60.0));
+  size *= 1.0 + mix(0.32, 0.08, uCompact) * glyphW;
+  alpha *= 1.0 + shimmer * (0.26 - 0.12 * sin(gT * 2.3 + gS.x * 60.0));
+  alpha *= 1.0 - uCompact * (0.36 * ringW + 0.60 * dustW);
 
   float surv = step(0.5, aClass);
   vec3 cls;
@@ -528,6 +556,8 @@ void main() {
   if (txtW > 0.0) {
     float x = clamp(aTxt.x / 11.5 + 0.5, 0.0, 1.0);
     vec3 metal = wordmarkMetal(x, aTxt.y, gS.w);
+    vec3 calmInk = mix(vec3(0.42, 0.68, 0.94), vec3(0.61, 0.77, 0.98), smoothstep(0.0, 1.0, x));
+    metal = mix(metal, calmInk, uCompact);
     vec3 txtCol = mix(mix(uFg, uCobalt, 0.65), metal, step(wordmarkDustEnd, gS.y));
     col = mix(col, txtCol, txtW);
   }
@@ -569,7 +599,7 @@ void main() {
     alpha *= mix(1.0, rim ? 0.9 : (etched ? 0.8 : 0.3), waferW);
     size *= mix(1.0, 1.0 + sweep * 0.55, waferW);
   }
-  col += glint * vec3(0.55, 0.7, 1.0);
+  col += glint * mix(1.0, 0.12, uCompact) * vec3(0.55, 0.7, 1.0);
   float sizeSpec = mix(1.0, spec > 0.5 ? 1.0 : 1.55, w5 * (1.0 - orb));
 
   // ---- phonon ripples: sonar rings travelling outward through whatever structure is on screen
@@ -606,13 +636,13 @@ void main() {
   rx = mix(rx, -.24 + uPar.y * .2, measureW);
   p = rotX(rx) * rotY(ry) * p;
   p.xy += uOffset;
-  p.y += uVel * (0.35 + gS.z) * 0.9 * (1.0 - coreW);
+  p.y += uVel * (0.35 + gS.z) * 0.9 * (1.0 - coreW) * (1.0 - 0.86 * uCompact * txtW);
 
   vec2 d = p.xy - uMouse;
   float r2 = dot(d, d);
   // Fade out cursor repulsion as particles enter the dispersed cloud.
   float cloudWeight = mix(float(k0 == 0), float(k1 == 0), fi);
-  float push = exp(-r2 / 3.2) * uMouseK * (1.0 - cloudWeight) * mix(1.0, 0.12, max(waferW, coreW));
+  float push = exp(-r2 / 3.2) * uMouseK * (1.0 - cloudWeight) * mix(1.0, 0.12, max(waferW, coreW)) * (1.0 - uCompact * txtW);
   p.xy += normalize(d + 1e-4) * push * 1.1;
   p.z  += push * (gS.w - 0.5) * 1.6;
 
@@ -662,7 +692,7 @@ out vec4 fragColor;
 
 void main() {
   float a = vAlpha;
-  if (uMode < 0.5) {
+  if (uMode < 0.5 || uMode > 1.5) {
     float d = length(gl_PointCoord - 0.5) * 2.0;
     float core = 1.0 - smoothstep(0.0, 0.55, d);
     float halo = pow(1.0 - clamp(d, 0.0, 1.0), 2.2);

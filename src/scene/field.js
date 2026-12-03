@@ -3,7 +3,7 @@ import { buildLattices } from './lattices.js';
 import { buildWordmark } from './wordmark.js';
 
 /**
- * Raw WebGL2 point renderer. One program, one draw call, no scene graph.
+ * Raw WebGL2 point renderer with a shared program and no scene graph.
  * The whole library cost is this file, so the page ships ~5 KB of renderer
  * instead of a general 3D engine.
  */
@@ -209,6 +209,8 @@ export class Field {
     this.canvas.height = Math.max(1, Math.round(h * this.dpr));
     this.gl.viewport(0, 0, this.canvas.width, this.canvas.height);
     this.aspect = w / h;
+    this.compact = w <= 820 ? 1 : 0;
+    this.heroStarCount = Math.min(1600, Math.max(420, Math.round(w * h / 720)), this.count);
     this.state.fit = Math.max(0.5, Math.min(1, this.aspect / 1.75));
     const f = 1 / Math.tan(FOV / 2), n = 0.1, fr = 100;
     this.proj = new Float32Array([
@@ -266,6 +268,7 @@ export class Field {
     gl.bindVertexArray(this.vao);
     gl.uniformMatrix4fv(L.uProj, false, this.proj);
     gl.uniform1f(L.uTime, this.frozen ? 0 : time);
+    gl.uniform1f(L.uCompact, this.compact);
     gl.uniform1f(L.uA, s.a);
     gl.uniform1f(L.uB, s.b);
     gl.uniform1f(L.uM, s.m);
@@ -294,6 +297,11 @@ export class Field {
     gl.uniform3f(L.uFg, p.fg[0], p.fg[1], p.fg[2]);
     gl.uniform3f(L.uAmber, p.amber[0], p.amber[1], p.amber[2]);
     gl.uniform3f(L.uCobalt, p.cobalt[0], p.cobalt[1], p.cobalt[2]);
+    if (s.heroStars > 0.01) {
+      gl.uniform1f(L.uHeroStars, s.heroStars);
+      gl.uniform1f(L.uMode, 2);
+      gl.drawArrays(gl.POINTS, 0, Math.min(this.heroStarCount, this.drawCount));
+    }
     gl.uniform1f(L.uMode, 0);
     this._drawBonds(gl, L, s);
     gl.drawArrays(gl.POINTS, 0, this.drawCount);

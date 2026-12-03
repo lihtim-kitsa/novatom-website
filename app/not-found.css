@@ -16,3 +16,6 @@ body:has(.missing) { margin: 0; background: #0b0d11 repeating-linear-gradient(0d
 .missing nav a { color: inherit; text-underline-offset: .2em; }
 .missing nav .btn { padding: .65rem 1rem; border: 1px solid #595953; background: #1b1b19; text-decoration: none; }
 body:has(.missing) a:focus-visible { outline: 2px solid #aac4ff; outline-offset: 4px; }
+@media (max-width: 820px) {
+  .missing { min-height: 0; padding-block: 5rem clamp(2.5rem, 9vw, 4rem); }
+}

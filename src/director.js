@@ -190,17 +190,17 @@ export function createDirector(env) {
         const units = 36 * Math.tan(Math.PI / 9) / vh;
         T.a = 7;
         T.b = 8;
-        T.m = .16 + .68 * progress;
+        T.m = mob ? progress : .16 + .68 * progress;
         const wordmarkScale = heroMarkWidth * units / (11.5 * fit);
-        T.sc = lerp(wordmarkScale, T.sc, progress) + wordmarkScale * .78 * Math.sin(Math.PI * progress);
+        T.sc = lerp(wordmarkScale, T.sc, progress) + wordmarkScale * (mob ? .26 : .78) * Math.sin(Math.PI * progress);
         T.ox *= progress;
         T.oy *= progress;
-        T.rp = lerp(.17, T.rp, progress) + .45 * T.hp;
+        T.rp = lerp(mob ? 0 : .17, T.rp, progress) + (mob ? .12 : .45) * T.hp;
         T.ck *= progress;
         if (startupProgress < 1) {
           T.a = 8;
           T.b = 7;
-          T.m = .16 + .68 * startupProgress;
+          T.m = mob ? startupProgress : .16 + .68 * startupProgress;
           T.sc *= lerp(.65, 1, startupProgress);
           T.rp = lerp(.48, T.rp, startupProgress);
         }
@@ -322,6 +322,9 @@ export function createDirector(env) {
 
       s.a = D.a; s.b = D.b; s.m = D.m;
       s.scale = D.sc; s.offsetX = D.ox; s.offsetY = D.oy;
+      s.heroStars = page === 'home' && field.hasWordmark && heroTrack
+        ? (1 - sstep(heroTrack.travel, heroTrack.top + heroTrack.h, y)) * sstep(0.15, 0.8, startupProgress)
+        : 0;
       // Screen-space lower boundary, shared by the wafer and its edge particles.
       s.waferBoundary = geo.explore
         ? (geo.explore.top + geo.explore.h - y) / innerHeight
@@ -333,7 +336,7 @@ export function createDirector(env) {
       s.rot = spin + D.rotY;
       s.rotX = D.rotX;
       s.par[0] = D.rotY; s.par[1] = D.rotX;
-      s.twist = D.a === 7 || D.b === 7 ? 1 : 0;
+      s.twist = D.a === 7 || D.b === 7 ? (mobile() ? .3 : 1) : 0;
     }
     return { T, D };
   }
