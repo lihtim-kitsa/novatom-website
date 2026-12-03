@@ -410,13 +410,37 @@ async function boot() {
     gridLightFrame = 0;
     siteGrid?.classList.remove('is-lit');
   };
-  addEventListener('pointermove', (e) => {
+  const pointParticles = (e) => {
     pointerN.x = e.clientX / innerWidth; pointerN.y = e.clientY / innerHeight;
-    if (e.pointerType === 'touch') { hideGridLight(); return; }
     if (field) {
       if (tierInfo.software) lastFieldActivity = performance.now();
       field.pointer(e.clientX, e.clientY);
     }
+  };
+  const releaseParticles = () => {
+    if (field && tierInfo.software) lastFieldActivity = performance.now();
+    field?.pointer(null);
+  };
+  const isPrimaryTouch = (e) => e.pointerType === 'touch' && e.isPrimary;
+  const touchParticles = (e) => {
+    if (reduced || !isPrimaryTouch(e)) return;
+    hideGridLight();
+    pointParticles(e);
+  };
+  const releaseTouch = (e) => {
+    if (!isPrimaryTouch(e)) return;
+    pointerN.x = pointerN.y = 0.5;
+    releaseParticles();
+  };
+  addEventListener('pointerdown', touchParticles, { passive: true });
+  addEventListener('pointerup', releaseTouch, { passive: true });
+  addEventListener('pointercancel', releaseTouch, { passive: true });
+  addEventListener('pointermove', (e) => {
+    if (e.pointerType === 'touch') {
+      touchParticles(e);
+      return;
+    }
+    pointParticles(e);
     if (!siteGrid) return;
     lightX = e.clientX;
     lightY = e.clientY;
@@ -428,12 +452,16 @@ async function boot() {
       siteGrid.classList.add('is-lit');
     });
   }, { passive: true });
-  document.addEventListener('pointerleave', () => {
+  document.addEventListener('pointerleave', (e) => {
+    if (e.pointerType === 'touch') return;
     hideGridLight();
-    if (field && tierInfo.software) lastFieldActivity = performance.now();
-    field?.pointer(null);
+    releaseParticles();
   });
-  addEventListener('blur', hideGridLight);
+  addEventListener('blur', () => {
+    hideGridLight();
+    pointerN.x = pointerN.y = 0.5;
+    releaseParticles();
+  });
   let rz;
   addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { field && field.resize(); ScrollTrigger.refresh(); if (reduced && field) { staticRender(); } }, 150); });
   ScrollTrigger.addEventListener('refresh', () => director.rebuild());
