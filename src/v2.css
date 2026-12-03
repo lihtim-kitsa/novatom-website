@@ -236,7 +236,6 @@ html.reduced .qlist li { transition: none; }
     grid-template-columns: minmax(0, 1fr);
     gap: .9rem;
   }
-  .qband-inner > .section-label { grid-row: 1; }
   .qband-inner .qlist li { max-width: none; }
 }
 

@@ -88,8 +88,7 @@
   line-height: .93;
   font-weight: 750;
 }
-.hero .hero-mission .display .split-mask, .hero-mission .section-label { text-align: left; }
-.hero-mission .section-label { margin-inline: 0; }
+.hero .hero-mission .display .split-mask { text-align: left; }
 .hero .hero-mission .display, .hero .hero-mission .display .char { color: #fff; background: none; }
 @media (forced-colors: active) {
   .hero .hero-mission .display, .hero .hero-mission .display .char { color: CanvasText; }
@@ -113,10 +112,9 @@ body:has(#coreviz:hover) .site-grid.is-lit::after { opacity: 0; }
 .hero-actions .btn:hover { background: #e7e6e0; color: #171715; }
 .mission-spread, .catalog, .team, .model-sec, .block-cobalt { background: var(--sheet); }
 .mission-spread { position: relative; z-index: 2; padding: clamp(58px,8vw,145px) var(--edge); color: #efefea; }
-.section-label, .mission-detail, .pr-prod, .status, .field label, .foot .copy {
+.mission-detail, .pr-prod, .status, .field label, .foot .copy {
   font-family: var(--f-data); font-size: clamp(.74rem,.9vw,.9rem);
 }
-.section-label { margin: 0 auto 2.2rem; text-align: center; }
 .mission-spread h2, .phero .display {
   font-family: var(--f-title); font-weight: 650; line-height: .98;
   text-transform: uppercase; letter-spacing: -.058em;
@@ -485,7 +483,6 @@ body:is([data-page="about"], [data-page="newsroom"], [data-page="kronig"]) .site
 .kronig-lead > p { max-width: 46ch; }
 .kronig-compare { place-self: start; background: var(--cobalt); color: #fff; }
 .kronig-compare:is(:hover, :focus-visible) { background: var(--cobalt-t); color: var(--bg); }
-.kronig-label { font: 500 .82rem/1.45 var(--f-data); text-transform: uppercase; color: var(--cobalt-t); }
 #kronig .kronig-lead { grid-template-columns: minmax(0, 1fr); }
 #kronig .kronig-lead > * { grid-column: 1; }
 #kronig .kronig-head .h2 {
@@ -920,11 +917,7 @@ main[data-page="about"] > #company-hero {
 #robotic-floor, #autonomy, .mission-spread { padding: 0; }
 .catalog-spread { border-top: 1px solid var(--hairline); }
 .catalog-intro, .mission-intro { align-content: center; }
-.catalog-intro .section-label, .mission-spread .section-label {
-  margin: 0 0 1rem;
-  text-align: start;
-}
-.catalog-intro .h2 + :is(.lede, .section-label) { margin-top: 1rem; }
+.catalog-intro .h2 + .lede { margin-top: 1rem; }
 .mission-spread h2 {
   font-size: clamp(2.25rem, 4.4vw, 7rem);
   text-align: start;
@@ -1198,7 +1191,6 @@ main[data-page="about"] > #company-hero {
 .newsroom-copy > p { max-width: 52ch; }
 .newsroom-photo { margin: 0; border: 1px solid var(--hairline); background: var(--bg); }
 .newsroom-photo img { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; }
-.newsroom-photo figcaption { padding: .7rem 1rem; color: var(--mute); font: .75rem/1.5 var(--f-data); }
 
 .coverage-list { border-top: 1px solid var(--hairline); }
 .coverage-list > li { border-bottom: 1px solid var(--hairline); }
@@ -1227,6 +1219,8 @@ main[data-page="about"] > #company-hero {
   background: var(--plate) url('/og.png') center / cover no-repeat;
 }
 .coverage-media img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.coverage-media--clipping img { object-position: center top; }
+.coverage-clipping-link { display: inline-block; margin-bottom: clamp(1.4rem, 3vw, 3.5rem); }
 .coverage-media span {
   position: absolute;
   inset: .5rem .5rem auto auto;
